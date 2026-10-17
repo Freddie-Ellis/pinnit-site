@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>what to freeze · pinnit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#ECEBE6; --paper-2:#E1DFD8; --ink:#151515; --ink-soft:#57554F;
+  --red:#D2261C; --yellow:#F2B705; --blue:#1E4FA0; --on-block:#F4F3EF;
+  --f-display:"Jost","Futura","Century Gothic","Avenir Next",system-ui,sans-serif;
+  --f-body:"Source Serif 4","Iowan Old Style","Charter",Georgia,serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme:light;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#151517; --paper-2:#1E1E21; --ink:#ECEBE6; --ink-soft:#A9A79F;
+    --red:#E8483D; --yellow:#F5C22B; --blue:#4C80DA; --on-block:#F4F3EF;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#151517; --paper-2:#1E1E21; --ink:#ECEBE6; --ink-soft:#A9A79F;
+  --red:#E8483D; --yellow:#F5C22B; --blue:#4C80DA; --on-block:#F4F3EF;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:19px;line-height:1.65;-webkit-font-smoothing:antialiased}
+img{max-width:100%}
+[hidden]{display:none!important}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--red)}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);text-transform:lowercase;letter-spacing:-.02em;text-wrap:balance}
+
+.top .wrap{display:flex;align-items:baseline;justify-content:space-between;gap:20px;padding-block:22px;flex-wrap:wrap;border-bottom:3px solid var(--ink)}
+.mark{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--f-display);font-weight:600;font-size:1.4rem}
+.mark i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--red)}
+.back{font-family:var(--f-display);font-size:1rem;text-decoration:none}
+.back:hover{text-decoration:underline;text-decoration-color:var(--red)}
+
+/* title block: big lowercase title left, meta in a margin column right */
+.head .wrap{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:48px;padding-block:64px 48px;align-items:end;border-bottom:3px solid var(--ink)}
+.head h1{font-weight:500;font-size:clamp(3rem,8vw,7rem);line-height:.88;margin:0}
+.head h1{position:relative;z-index:0}
+.head h1 span{display:inline-block;position:relative;color:#151515;padding:0 .1em}
+.head h1 span::before{content:"";position:absolute;left:0;right:0;top:-.06em;bottom:-.08em;background:var(--yellow);z-index:-1}
+.sub{position:relative;z-index:1}
+.sub{font-size:1.25rem;line-height:1.45;margin:24px 0 0;max-width:28em}
+.meta{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-family:var(--f-display);font-size:1rem}
+.meta dt{color:var(--ink-soft);text-transform:lowercase}
+.meta dd{margin:0}
+.draft{display:inline-block;background:var(--red);color:var(--on-block);padding:0 8px;font-family:var(--f-display)}
+
+/* article body with margin notes */
+article .wrap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:48px;padding-block:56px 80px}
+.toc{position:sticky;top:24px;align-self:start;font-family:var(--f-display);font-size:.98rem}
+.toc ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.toc a{text-decoration:none;color:var(--ink-soft)}
+.toc a:hover{color:var(--ink)}
+.body{max-width:38em;min-width:0}
+.body h2{font-weight:600;font-size:2rem;line-height:1.05;margin:56px 0 16px}
+.body h2:first-child{margin-top:0}
+.body p{margin:0 0 18px}
+.eq{font-family:var(--f-mono);font-size:.92rem;background:var(--paper-2);padding:16px 18px;margin:8px 0 22px;overflow-x:auto;white-space:pre;line-height:1.7}
+.todo{background:var(--yellow);color:#151515;padding:1px 6px;font-family:var(--f-display);font-size:.9em}
+
+figure{margin:28px 0 30px}
+.fig-frame{border:3px solid var(--ink);background:var(--paper);aspect-ratio:9/5;max-width:100%}
+.fig-frame canvas{display:block;width:100%;height:100%}
+.controls{display:flex;flex-wrap:wrap;gap:0;border:3px solid var(--ink);border-top:0}
+.controls button{flex:1;min-width:56px;font-family:var(--f-display);font-size:1rem;padding:9px 6px;background:var(--paper);color:var(--ink);border:0;border-right:3px solid var(--ink);cursor:pointer}
+.controls button:last-child{border-right:0}
+.controls button[aria-pressed="true"]{background:var(--blue);color:var(--on-block)}
+figcaption{font-size:.9rem;line-height:1.45;color:var(--ink-soft);margin-top:12px;font-style:italic}
+.placeholder{border:3px dashed var(--ink-soft);aspect-ratio:16/9;max-width:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--ink-soft);font-family:var(--f-display);font-size:1.05rem}
+
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:22px;border-top:3px solid var(--ink);font-family:var(--f-display);font-size:.95rem;color:var(--ink-soft);text-transform:lowercase}
+
+@media (max-width:860px){
+  .head .wrap,article .wrap{grid-template-columns:minmax(0,1fr);gap:28px}
+  .toc{position:static}
+  .toc ol{flex-direction:row;flex-wrap:wrap;gap:6px 18px}
+}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+
+</style>
+<style>
+.net{border:3px solid var(--ink);padding:22px 18px 18px;background:var(--paper)}
+.layers{display:flex;align-items:flex-end;gap:6px;height:150px}
+.layer{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;cursor:pointer;background:none;border:0;padding:0;color:var(--ink);font-family:var(--f-display);font-size:.8rem}
+.layer i{display:block;width:100%;background:var(--red);transition:background .15s}
+.layer.frozen i{background:var(--blue)}
+.layer.io i{background:var(--red)}
+.layer.io{cursor:default}
+.net-read{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;margin-top:16px;padding-top:12px;border-top:1px solid var(--ink-soft);font-family:var(--f-display);font-size:1rem}
+.net-read b{font-weight:600;font-variant-numeric:tabular-nums}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-family:var(--f-display);font-size:.9rem;color:var(--ink-soft)}
+.key span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:0}
+.key .k-f::before{background:var(--blue)}
+.key .k-t::before{background:var(--red)}
+.range{display:flex;align-items:center;gap:14px;margin-top:14px;font-family:var(--f-display)}
+.range input{flex:1;min-width:0;accent-color:var(--blue)}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="mark" href="index.html"><i aria-hidden="true"></i>pinnit</a>
+    <a class="back" href="index.html#writing">← all writing</a>
+  </div>
+</header>
+
+<section class="head">
+  <div class="wrap">
+    <div>
+      <h1>what to <span>freeze</span></h1>
+      <p class="sub">Transferring a PINN from one Reynolds number to another, and which layers are worth keeping.</p>
+    </div>
+    <dl class="meta">
+      <dt>by</dt><dd>Freddie Ellis</dd>
+      <dt>date</dt><dd>October 2026</dd>
+      <dt>status</dt><dd><span class="draft">draft</span></dd>
+      <dt>code</dt><dd><span class="todo">add repo link</span></dd>
+    </dl>
+  </div>
+</section>
+
+<article>
+  <div class="wrap">
+    <nav class="toc" aria-label="Sections">
+      <ol>
+        <li><a href="#question">the question</a></li>
+        <li><a href="#setup">setup</a></li>
+        <li><a href="#freezing">freezing layers</a></li>
+        <li><a href="#results">results</a></li>
+        <li><a href="#didnt-work">what didn't work</a></li>
+        <li><a href="#next">next</a></li>
+      </ol>
+    </nav>
+
+    <div class="body">
+      <h2 id="question">the question</h2>
+      <p>Training a PINN from scratch for every new flow condition is slow. If a network has already learned the wake at one Reynolds number, most of what it knows should still apply at a nearby one: the geometry, the rough structure of the shedding, the way the equations tie velocity and pressure together.</p>
+      <p>Transfer learning reuses that knowledge by starting from the trained network and fine-tuning it on the new case. The open choice is how much of the network to lock in place. Freeze too little and you lose the head start. Freeze too much and the network can't adapt to the new flow.</p>
+      <p>This post measures that trade-off directly.</p>
+
+      <h2 id="setup">setup</h2>
+      <p>A source network is trained on the cylinder wake at Re = 100. It is then copied and fine-tuned on wakes at other Reynolds numbers, with the first <i>k</i> layers frozen and the rest left trainable. Each fine-tuned network is compared with one trained from scratch on the same data for the same number of steps.</p>
+      <p><span class="todo">target Reynolds numbers, and where the data for them comes from (needs to be public or generated yourself)</span></p>
+      <p><span class="todo">sparse point count used, network size, optimiser and fine-tuning steps from your code</span></p>
+
+      <h2 id="freezing">freezing layers</h2>
+      <p>Early layers in a coordinate-based network tend to learn general features of the domain, while later layers shape the specific solution. Freezing from the input side keeps the general part and retrains the specific part. The figure shows how much of the network is retrained at each freeze depth.</p>
+      <figure>
+        <div class="net">
+          <div class="layers" id="layers" role="group" aria-label="Network layers"></div>
+          <div class="range">
+            <label for="k">frozen layers</label>
+            <input type="range" id="k" min="0" max="7" step="1" value="3">
+            <b id="kval" style="font-variant-numeric:tabular-nums">3</b>
+          </div>
+          <div class="net-read">
+            <span class="key"><span class="k-f">frozen</span><span class="k-t">retrained</span></span>
+            <span>retrained parameters: <b id="pct">–</b></span>
+          </div>
+        </div>
+        <figcaption>Figure 1. An example network with inputs (x, y, t), eight hidden layers of 50 units and outputs (u, v, p). Bar height shows each layer's parameter count. Drag the slider or click a layer to change how many are frozen. <span class="todo">swap in your actual architecture</span></figcaption>
+      </figure>
+
+      <h2 id="results">results</h2>
+      <div class="placeholder">Figure 2: error after fine-tuning against freeze depth, one line per target Reynolds number</div>
+      <p style="margin-top:18px"><span class="todo">which freeze depth works best, and whether the answer changes as the target Re moves further from 100</span></p>
+      <div class="placeholder">Figure 3: training curves, fine-tuned vs from scratch</div>
+
+      <h2 id="didnt-work">what didn't work</h2>
+      <p><span class="todo">cases where transfer was worse than training from scratch</span></p>
+
+      <h2 id="next">next</h2>
+      <p>If early layers really do carry over, the same idea might work across geometries as well as Reynolds numbers. A wake behind a square cylinder would be the obvious next test.</p>
+    </div>
+  </div>
+</article>
+
+<footer>
+  <div class="wrap">
+    <span>pinnit, 2026</span>
+    <a href="index.html">back to home</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  // example architecture: 3 inputs -> 8 hidden layers of 50 -> 3 outputs
+  const IN=3,H=50,NH=8,OUT=3;
+  const hidden=Array.from({length:NH},(_,i)=>i===0?IN*H+H:H*H+H);
+  const out=H*OUT+OUT, total=hidden.reduce((a,b)=>a+b,0)+out;
+  const max=Math.max(...hidden,out);
+  const box=document.getElementById('layers'),k=document.getElementById('k'),kval=document.getElementById('kval'),pct=document.getElementById('pct');
+  const bars=hidden.map((p,i)=>{
+    const b=document.createElement('button');b.type='button';b.className='layer';
+    b.setAttribute('aria-label','Freeze through layer '+(i+1));
+    b.innerHTML='<i style="height:'+Math.max(6,p/max*110)+'px"></i><span>'+(i+1)+'</span>';
+    b.addEventListener('click',()=>{k.value=Math.min(i+1,NH-1);update()});
+    box.appendChild(b);return b;
+  });
+  const o=document.createElement('div');o.className='layer io';
+  o.innerHTML='<i style="height:'+Math.max(6,out/max*110)+'px"></i><span>out</span>';box.appendChild(o);
+  function update(){
+    const n=+k.value;kval.textContent=n;
+    bars.forEach((b,i)=>b.classList.toggle('frozen',i<n));
+    const frozen=hidden.slice(0,n).reduce((a,b)=>a+b,0);
+    const r=total-frozen;
+    pct.textContent=r.toLocaleString('en-GB')+' of '+total.toLocaleString('en-GB')+' ('+Math.round(r/total*100)+'%)';
+  }
+  k.addEventListener('input',update);update();
+})();
+</script>
+<script>
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+if(!location.hash){window.scrollTo({top:0,left:0,behavior:'instant'});addEventListener('load',()=>window.scrollTo({top:0,left:0,behavior:'instant'}));}
+</script>
+</body>
+</html>

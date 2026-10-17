@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>pinning down a wake · pinnit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#ECEBE6; --paper-2:#E1DFD8; --ink:#151515; --ink-soft:#57554F;
+  --red:#D2261C; --yellow:#F2B705; --blue:#1E4FA0; --on-block:#F4F3EF;
+  --f-display:"Jost","Futura","Century Gothic","Avenir Next",system-ui,sans-serif;
+  --f-body:"Source Serif 4","Iowan Old Style","Charter",Georgia,serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme:light;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#151517; --paper-2:#1E1E21; --ink:#ECEBE6; --ink-soft:#A9A79F;
+    --red:#E8483D; --yellow:#F5C22B; --blue:#4C80DA; --on-block:#F4F3EF;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#151517; --paper-2:#1E1E21; --ink:#ECEBE6; --ink-soft:#A9A79F;
+  --red:#E8483D; --yellow:#F5C22B; --blue:#4C80DA; --on-block:#F4F3EF;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:19px;line-height:1.65;-webkit-font-smoothing:antialiased}
+img{max-width:100%}
+[hidden]{display:none!important}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--red)}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);text-transform:lowercase;letter-spacing:-.02em;text-wrap:balance}
+
+.top .wrap{display:flex;align-items:baseline;justify-content:space-between;gap:20px;padding-block:22px;flex-wrap:wrap;border-bottom:3px solid var(--ink)}
+.mark{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--f-display);font-weight:600;font-size:1.4rem}
+.mark i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--red)}
+.back{font-family:var(--f-display);font-size:1rem;text-decoration:none}
+.back:hover{text-decoration:underline;text-decoration-color:var(--red)}
+
+/* title block: big lowercase title left, meta in a margin column right */
+.head .wrap{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:48px;padding-block:64px 48px;align-items:end;border-bottom:3px solid var(--ink)}
+.head h1{font-weight:500;font-size:clamp(3rem,8vw,7rem);line-height:.88;margin:0}
+.head h1{position:relative;z-index:0}
+.head h1 span{display:inline-block;position:relative;color:#151515;padding:0 .1em}
+.head h1 span::before{content:"";position:absolute;left:0;right:0;top:-.06em;bottom:-.08em;background:var(--yellow);z-index:-1}
+.sub{position:relative;z-index:1}
+.sub{font-size:1.25rem;line-height:1.45;margin:24px 0 0;max-width:28em}
+.meta{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-family:var(--f-display);font-size:1rem}
+.meta dt{color:var(--ink-soft);text-transform:lowercase}
+.meta dd{margin:0}
+.draft{display:inline-block;background:var(--red);color:var(--on-block);padding:0 8px;font-family:var(--f-display)}
+
+/* article body with margin notes */
+article .wrap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:48px;padding-block:56px 80px}
+.toc{position:sticky;top:24px;align-self:start;font-family:var(--f-display);font-size:.98rem}
+.toc ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.toc a{text-decoration:none;color:var(--ink-soft)}
+.toc a:hover{color:var(--ink)}
+.body{max-width:38em;min-width:0}
+.body h2{font-weight:600;font-size:2rem;line-height:1.05;margin:56px 0 16px}
+.body h2:first-child{margin-top:0}
+.body p{margin:0 0 18px}
+.eq{font-family:var(--f-mono);font-size:.92rem;background:var(--paper-2);padding:16px 18px;margin:8px 0 22px;overflow-x:auto;white-space:pre;line-height:1.7}
+.todo{background:var(--yellow);color:#151515;padding:1px 6px;font-family:var(--f-display);font-size:.9em}
+
+figure{margin:28px 0 30px}
+.fig-frame{border:3px solid var(--ink);background:var(--paper);aspect-ratio:9/5;max-width:100%}
+.fig-frame canvas{display:block;width:100%;height:100%}
+.controls{display:flex;flex-wrap:wrap;gap:0;border:3px solid var(--ink);border-top:0}
+.controls button{flex:1;min-width:56px;font-family:var(--f-display);font-size:1rem;padding:9px 6px;background:var(--paper);color:var(--ink);border:0;border-right:3px solid var(--ink);cursor:pointer}
+.controls button:last-child{border-right:0}
+.controls button[aria-pressed="true"]{background:var(--blue);color:var(--on-block)}
+figcaption{font-size:.9rem;line-height:1.45;color:var(--ink-soft);margin-top:12px;font-style:italic}
+.placeholder{border:3px dashed var(--ink-soft);aspect-ratio:16/9;max-width:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--ink-soft);font-family:var(--f-display);font-size:1.05rem}
+
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:22px;border-top:3px solid var(--ink);font-family:var(--f-display);font-size:.95rem;color:var(--ink-soft);text-transform:lowercase}
+
+@media (max-width:860px){
+  .head .wrap,article .wrap{grid-template-columns:minmax(0,1fr);gap:28px}
+  .toc{position:static}
+  .toc ol{flex-direction:row;flex-wrap:wrap;gap:6px 18px}
+}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="mark" href="index.html"><i aria-hidden="true"></i>pinnit</a>
+    <a class="back" href="index.html#writing">← all writing</a>
+  </div>
+</header>
+
+<section class="head">
+  <div class="wrap">
+    <div>
+      <h1>pinning down <span>a wake</span></h1>
+      <p class="sub">How many measurements a physics-informed neural network needs to reconstruct the flow behind a cylinder.</p>
+    </div>
+    <dl class="meta">
+      <dt>by</dt><dd>Freddie Ellis</dd>
+      <dt>date</dt><dd>October 2026</dd>
+      <dt>status</dt><dd><span class="draft">draft</span></dd>
+      <dt>code</dt><dd><span class="todo">add repo link</span></dd>
+    </dl>
+  </div>
+</section>
+
+<article>
+  <div class="wrap">
+    <nav class="toc" aria-label="Sections">
+      <ol>
+        <li><a href="#question">the question</a></li>
+        <li><a href="#setup">setup</a></li>
+        <li><a href="#sweep">the sweep</a></li>
+        <li><a href="#results">results</a></li>
+        <li><a href="#didnt-work">what didn't work</a></li>
+        <li><a href="#next">next</a></li>
+      </ol>
+    </nav>
+
+    <div class="body">
+      <h2 id="question">the question</h2>
+      <p>Physics-informed neural networks can fill in a flow field from scattered measurements, because the Navier–Stokes equations constrain everything between the points you actually measured. The obvious practical question is how few points you can get away with before the reconstruction falls apart.</p>
+      <p>This post answers that for one well-known case: the laminar wake behind a circular cylinder at a Reynolds number of 100.</p>
+
+      <h2 id="setup">setup</h2>
+      <p>The data is the cylinder wake dataset released with Raissi, Perdikaris and Karniadakis's 2019 PINNs paper. It contains velocity and pressure snapshots in a rectangular window behind the cylinder, covering several vortex-shedding periods. It's a standard benchmark, so the results here can be compared with other work.</p>
+      <p>The network takes position and time and outputs the two velocity components and pressure. It is trained on two things at once: matching the measured velocities at the sampled points, and keeping the residual of the incompressible Navier–Stokes equations small everywhere in the domain.</p>
+      <div class="eq">∂u/∂t + (u·∇)u = −∇p + (1/Re) ∇²u
+∇·u = 0
+
+loss = loss_data + λ · loss_residual</div>
+      <p><span class="todo">add network size, activation, optimiser, training steps and λ from your code</span></p>
+
+      <h2 id="sweep">the sweep</h2>
+      <p>The same network is trained repeatedly with a different number of measurement points each time. The points are chosen at random inside the window, and each is measured at every time step, like a fixed sensor. Pressure is never given to the network; it has to infer it from the physics.</p>
+      <figure>
+        <div class="fig-frame"><canvas id="pts" aria-label="Measurement points in the wake window"></canvas></div>
+        <div class="controls" role="group" aria-label="Number of measurement points">
+          <button type="button" data-n="5">5</button>
+          <button type="button" data-n="10">10</button>
+          <button type="button" data-n="25" aria-pressed="true">25</button>
+          <button type="button" data-n="50">50</button>
+          <button type="button" data-n="100">100</button>
+          <button type="button" data-n="500">500</button>
+        </div>
+        <figcaption>Figure 1. Where the measurements sit for each run. The cylinder is on the left and the dashed box is the data window. Choose a point count to see the layout. <span class="todo">replace with the seeds used in your runs</span></figcaption>
+      </figure>
+
+      <h2 id="results">results</h2>
+      <div class="placeholder">Figure 2: relative L² error in u, v and p against number of points</div>
+      <p style="margin-top:18px"><span class="todo">describe the curve: where error drops fastest, where it levels off, and how pressure compares with velocity</span></p>
+      <div class="placeholder">Figure 3: reconstructed vorticity at 10, 50 and 500 points, next to the reference</div>
+
+      <h2 id="didnt-work">what didn't work</h2>
+      <p><span class="todo">failed runs, sensitivity to λ or seed, cases where training diverged</span></p>
+
+      <h2 id="next">next</h2>
+      <p>Random points are a weak baseline. <a href="where-the-points-go.html">The next post</a> compares them with placements chosen deliberately, using Gaussian process variance and QR pivoting, to see how much a good layout is worth.</p>
+    </div>
+  </div>
+</article>
+
+<footer>
+  <div class="wrap">
+    <span>pinnit, 2026</span>
+    <a href="index.html">back to home</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const cv=document.getElementById('pts'),ctx=cv.getContext('2d');
+  const btns=[...document.querySelectorAll('.controls button')];
+  // domain in flow units: cylinder (d=1) at origin, data window x 1..8, y -2..2
+  const XMIN=-1.5,XMAX=8.5,YMIN=-2.5,YMAX=2.5;
+  let N=25,W=0,H=0;
+  function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+  const pool=(()=>{const r=rng(7);return Array.from({length:500},()=>[1+7*r(),-2+4*r()])})();
+  const css=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+  function draw(){
+    const r=cv.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);
+    W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+    const sx=W/(XMAX-XMIN),sy=H/(YMAX-YMIN),s=Math.min(sx,sy);
+    const X=x=>(x-XMIN)*sx,Y=y=>(YMAX-y)*sy;
+    ctx.fillStyle=css('--paper');ctx.fillRect(0,0,W,H);
+    // window
+    ctx.setLineDash([6,5]);ctx.strokeStyle=css('--ink-soft');ctx.lineWidth=1.5;
+    ctx.strokeRect(X(1),Y(2),7*sx,4*sy);ctx.setLineDash([]);
+    // cylinder
+    ctx.fillStyle=css('--red');ctx.beginPath();ctx.arc(X(0),Y(0),0.5*s,0,Math.PI*2);ctx.fill();
+    // points
+    const sz=N>100?4:N>25?7:10;ctx.fillStyle=css('--blue');
+    pool.slice(0,N).forEach(([x,y])=>ctx.fillRect(X(x)-sz/2,Y(y)-sz/2,sz,sz));
+    // label
+    ctx.fillStyle=css('--ink');ctx.font='500 15px Jost, sans-serif';ctx.textBaseline='top';
+    ctx.fillText(N+' points',X(1)+8,Y(2)+8);
+  }
+  btns.forEach(b=>b.addEventListener('click',()=>{N=+b.dataset.n;btns.forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));draw()}));
+  let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(draw,120)});
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+  new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  (document.fonts?document.fonts.ready:Promise.resolve()).then(draw);
+})();
+</script>
+<script>
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+if(!location.hash){window.scrollTo({top:0,left:0,behavior:'instant'});addEventListener('load',()=>window.scrollTo({top:0,left:0,behavior:'instant'}));}
+</script>
+</body>
+</html>
