@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>foilprint · pinnit lab</title>
+<meta name="description" content="foilprint: a surrogate for 2D airfoil RANS flows built on a physics-augmented shape latent and a panel method prior. A FluidsBench AirfRANS entry.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/lab.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<style>
+/* Page-specific: the hero's live panel-method figure. */
+#hero-cp{position:absolute;inset:0;width:100%;height:100%;z-index:-2;display:block}
+.hero-ro{display:flex;gap:28px;flex-wrap:wrap;font-family:var(--f-mono);font-size:.7rem;letter-spacing:.1em;color:var(--fg-3);text-transform:uppercase}
+.hero-ro b{color:var(--fg);font-weight:500;margin-left:8px;font-variant-numeric:tabular-nums}
+
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart .tip{position:absolute;pointer-events:none;background:var(--bg-3);border:1px solid var(--line-2);padding:10px 12px;font-size:.82rem;
+  line-height:1.45;color:var(--fg);max-width:260px;transform:translate(-50%,calc(-100% - 14px));opacity:0;transition:opacity .12s}
+.chart .tip small{display:block;font-family:var(--f-mono);font-size:.66rem;letter-spacing:.08em;color:var(--fg-3);margin-bottom:4px}
+.legend{display:flex;gap:22px;flex-wrap:wrap;font-family:var(--f-mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-2);margin:0 0 14px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.fpx-ui{display:grid;grid-template-columns:auto minmax(0,1fr) 4.5em;gap:10px 16px;align-items:center;margin-top:18px;
+  font-family:var(--f-mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-2)}
+.fpx-ui input{width:100%;accent-color:var(--accent)}
+.fpx-ui output{font-variant-numeric:tabular-nums;color:var(--fg);text-align:right;text-transform:none}
+.legend .k{background:var(--accent)}
+.legend .d{background:transparent;border:1.5px solid var(--fg-3)}
+.arch{grid-column:1/-1;margin:8px 0 0}   /* the full width of the section, under the label and the steps */
+.arch .frame{background:#f3f2ee}
+.arch iframe{display:block;width:100%;height:min(82vh,780px);border:0}
+@media (max-width:700px){.arch iframe{height:520px}}
+/* the latent map (assets/fp-latent.js) */
+.fpl{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:24px clamp(24px,3vw,48px);align-items:center}
+.fpl svg{display:block;width:100%;height:auto}
+.fpl-map{cursor:crosshair}
+.fpl-marker{cursor:grab;touch-action:none;outline:none}
+.fpl-marker:focus-visible circle:last-child{stroke:var(--fg)}
+.fpl-ro{margin:4px 0 22px;font-family:var(--f-mono);font-size:.7rem;letter-spacing:.04em;color:var(--fg-2);font-variant-numeric:tabular-nums}
+.fpl .fpx-ui{margin:0 0 26px}
+.legend .ramp{width:72px;height:8px;border-radius:0;background:linear-gradient(to right,#a8c5e8,#3a7ecd,#0c2d60)}
+@media (max-width:700px){.fpl{grid-template-columns:minmax(0,1fr)}}
+/* the scroll story: one validation aerofoil pinned on the right (assets/fp-story.js) */
+.story .stage{display:flex;align-items:center}
+.story .media{position:relative;width:100%;padding-right:var(--gutter);margin-top:-4vh}
+.story .layers{position:relative;aspect-ratio:2/1;background:var(--bg)}   /* the sticky stage is its own stacking context */
+.story .layers > img{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:lighten;opacity:0;transition:opacity .6s}
+.story .layers{-webkit-mask-image:linear-gradient(to right,transparent,#000 6%,#000 94%,transparent),linear-gradient(to bottom,transparent,#000 8%,#000 92%,transparent);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to right,transparent,#000 6%,#000 94%,transparent),linear-gradient(to bottom,transparent,#000 8%,#000 92%,transparent);mask-composite:intersect}   /* soft edges, so the field has no frame */
+.story .layers > img.on{opacity:1}
+.story .media .stage-ro{position:static;margin-top:16px}
+@media (max-width:860px){ .story .media{padding:0 var(--gutter);margin-top:0} }
+</style>
+</head>
+<body>
+
+<header class="site-nav over-hero">
+  <a class="brand" href="../index.html" aria-label="pinnit"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="16" r="6" fill="var(--accent)"/><circle cx="18.5" cy="32" r="5" fill="currentColor"/><circle cx="28.5" cy="16" r="4.1" fill="currentColor"/><circle cx="37.5" cy="32" r="3.3" fill="currentColor"/><circle cx="45" cy="16" r="2.5" fill="currentColor"/></svg><span class="wm" aria-hidden="true">p<span class="tt">ı</span>nn<span class="tt">ı</span>t</span></a>
+  <nav aria-label="Main">
+    <a href="../index.html#projects" aria-current="page">Projects</a>
+    <a href="../tutorials/index.html" class="optional">Tutorials</a>
+    <a href="../index.html#about">About</a>
+  </nav>
+</header>
+
+<main>
+  <section class="p-hero dark">
+    <canvas id="hero-cp" aria-label="Surface pressure on a NACA 2412 aerofoil from a panel method, sweeping through angle of attack"></canvas>
+    <span class="figcap">Hess–Smith panel method on a NACA 2412: surface C<sub>p</sub> along the chord, upper surface orange, lower blue. foilprint's physics prior starts from the same method.</span>
+    <div class="wrap">
+      <span class="eyebrow">Project P/04 · Surrogate modelling</span>
+      <h1>foilprint</h1>
+      <p class="sub">A surrogate model for 2D airfoil RANS flows, entered in the FluidsBench AirfRANS benchmark.</p>
+      <div class="hero-ro" aria-hidden="true"><span><span style="text-transform:none">α</span><b id="ro-a">–</b></span><span>C<sub>L</sub> inviscid<b id="ro-cl">–</b></span><span>Panels<b id="ro-n">–</b></span></div>
+    </div>
+  </section>
+
+  <section class="story dark" aria-label="One prediction, step by step">
+    <div class="stage">
+      <div class="media">
+        <div class="layers" id="fp-layers"></div>
+        <div class="stage-ro"><span id="fp-case"></span><span>Velocity error, rel. L<sub>2</sub> <b id="fp-err">–</b></span></div>
+      </div>
+    </div>
+    <div class="steps-col">
+      <div class="step" data-layer="foil" data-case="0"><div>
+        <span class="eyebrow">01 · Input</span>
+        <h3>A held out aerofoil</h3>
+        <p>A fold-0 validation case, excluded from training. The model is given the geometry, the angle of attack and the Reynolds number.</p>
+      </div></div>
+      <div class="step" data-layer="prior" data-case="0"><div>
+        <span class="eyebrow">02 · Prior</span>
+        <h3>Panel method with a wall law</h3>
+        <p>Velocity relative to the free stream from an inviscid Hess–Smith solution with a law of the wall layer. Accurate away from the surface, but without a resolved boundary layer or wake: 14% relative L<sub>2</sub> error in velocity over the validation set.</p>
+      </div></div>
+      <div class="step" data-layer="corr" data-case="0"><div>
+        <span class="eyebrow">03 · Correction</span>
+        <h3>Learned correction</h3>
+        <p>Magnitude of the network's velocity correction to the prior, concentrated in the boundary layer and the wake.</p>
+      </div></div>
+      <div class="step" data-layer="pred" data-case="0"><div>
+        <span class="eyebrow">04 · Prediction</span>
+        <h3>Prediction</h3>
+        <p>Prior plus correction. The wake and the boundary layer growth on the upper surface are now captured.</p>
+      </div></div>
+      <div class="step" data-layer="cfd" data-case="0"><div>
+        <span class="eyebrow">05 · Check</span>
+        <h3>Reference RANS</h3>
+        <p>The AirfRANS solution for the same case (k-ω SST).</p>
+      </div></div>
+      <div class="step" data-layer="err" data-case="0"><div>
+        <span class="eyebrow">05 · Check</span>
+        <h3>Residual error</h3>
+        <p>|U<sub>pred</sub> − U<sub>RANS</sub>|, shown at 5× the correction's scale. The remaining error is concentrated at the trailing edge and in the wake.</p>
+      </div></div>
+      <div class="step" data-layer="pred" data-case="1-3"><div>
+        <span class="eyebrow">06 · Further cases</span>
+        <h3>Three more validation cases</h3>
+        <p>Varying camber, thickness and angle of attack. Mean velocity error over all 160 validation cases: 0.76%.</p>
+        <span class="scrub"><i></i></span>
+      </div></div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <dl class="specs" style="margin-top:0">
+      <div><dt>Status</dt><dd><span class="tag live">Active</span></dd></div>
+      <div><dt>Benchmark</dt><dd>FluidsBench AirfRANS</dd></div>
+      <div><dt>Data</dt><dd>AirfRANS, 1,000 RANS cases (public)</dd></div>
+      <div><dt>Stack</dt><dd>PyTorch · Polars · Pydantic · GPs</dd></div>
+      <div><dt>Compute</dt><dd>Local GPU, Iridis HPC</dd></div>
+      <div><dt>Code</dt><dd><a href="https://github.com/Freddie-Ellis/foilprint">GitHub ↗</a></dd></div>
+    </dl>
+
+    <section class="p-sec">
+      <header><span class="eyebrow">01</span><h2>Overview</h2></header>
+      <div>
+        <p class="lead">A panel method gives a rough first guess of the flow. A network, conditioned on a 16 number code for each airfoil, learns the correction at every mesh point.</p>
+        <div class="stats">
+          <div><b>-</b><span>FluidsBench score, fold-0 validation</span></div>
+          <div><b>16</b><span>numbers per airfoil (z)</span></div>
+          <div><b>181k</b><span>mesh points per case</span></div>
+          <div><b>1,000</b><span>RANS cases, AirfRANS</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="p-sec">
+      <header><span class="eyebrow">02</span><h2>How it works</h2></header>
+      <ol class="steps compact">
+        <li><b>01 · SHAPE</b><strong>Shape autoencoder</strong><span>Outline → <code>z</code>, trained to also predict NACA digits, panel lift and CFD loads.</span></li>
+        <li><b>02 · PRIOR</b><strong>Panel method + wall law</strong><span>Inviscid field from 300 panels a side, with a turbulent boundary layer.</span></li>
+        <li><b>03 · CORRECTION</b><strong>FiLM network</strong><span>About 800k parameters, conditioned on <code>z</code>, angle and Re.</span></li>
+        <li><b>04 · DRAG</b><strong>GP drag projection</strong><span>Nudges wall C<sub>p</sub> (about 0.3%) to match a GP's drag.</span></li>
+      </ol>
+      <figure class="fig arch">
+        <div class="frame"><iframe src="../assets/foilprint-architecture.html" title="foilprint model architecture, interactive" loading="lazy"></iframe></div>
+        <figcaption>The whole model in Neurolume (interactive; the list on the left moves between levels). <a href="../assets/foilprint-architecture.html" target="_blank" rel="noopener">Open full screen ↗</a></figcaption>
+      </figure>
+    </section>
+
+    <section class="p-sec">
+      <header><span class="eyebrow">03</span><h2>The shape latent</h2></header>
+      <div>
+        <figure class="fig" id="fp-latent" style="margin-top:0">
+          <div class="legend"><span>Maximum camber 0%<i class="ramp"></i>7%</span></div>
+          <div class="fpl">
+            <svg class="fpl-map" role="group" aria-label="Map of the training aerofoils in the first two principal components of z, coloured by maximum camber"></svg>
+            <div>
+              <svg class="fpl-foil" role="img" aria-label="Aerofoil outline decoded from the selected point"></svg>
+              <p class="fpl-ro"></p>
+              <div class="fpx-ui"><label for="fpl-pc3" style="text-transform:none">PC 3 (18%)</label><input type="range" id="fpl-pc3"><output for="fpl-pc3"></output></div>
+              <svg class="fpl-z" role="img" aria-label="The 16 values of z at the selected point"></svg>
+            </div>
+          </div>
+          <figcaption>Each dot is one of the 640 fold-0 training aerofoils, placed by the first two principal components (PC) of <i>z</i>. The selected point is decoded to an outline, with its 16 values of <i>z</i> below. The first three components hold 90% of the variance in <i>z</i>. The second mainly follows camber and the third thickness. The remaining 13 are averaged from nearby aerofoils.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="p-sec">
+      <header><span class="eyebrow">04</span><h2>Explore the model</h2></header>
+      <div>
+        <figure class="fig" id="fp-explorer" style="margin-top:0">
+          <div class="legend"><span><i style="background:#e2501f"></i>Model</span><span><i style="background:#8a8f97"></i>Panel method</span></div>
+          <div class="chart"><svg role="img" aria-label="Surface pressure coefficient along the chord, upper and lower surfaces, predicted by the model and by the panel method for the aerofoil set with the sliders"></svg><div class="tip" role="status"></div></div>
+          <div class="fpx-ui">
+            <label for="fpx-aoa">Angle of attack</label><input type="range" id="fpx-aoa" min="0" step="1" value="10"><output for="fpx-aoa"></output>
+            <label for="fpx-thick">Thickness</label><input type="range" id="fpx-thick" min="0" step="1" value="2"><output for="fpx-thick"></output>
+            <label for="fpx-camber">Camber</label><input type="range" id="fpx-camber" min="0" step="1" value="1"><output for="fpx-camber"></output>
+            <label for="fpx-re">Reynolds number</label><input type="range" id="fpx-re" min="0" step="1" value="1"><output for="fpx-re"></output>
+          </div>
+          <figcaption>Wall pressure from the fold-0 model (run 19) for NACA 4-digit aerofoils within the AirfRANS range, against the 300 panel inviscid solution it takes as its prior. Maximum camber sits at 40% chord. There is no CFD for most of these shapes, so the model curve is a prediction. Over the 160 fold-0 validation cases the model's wall pressure is 1.4% from the CFD (relative L2), against 20.5% for the panel method alone.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="p-sec">
+      <header><span class="eyebrow">05</span><h2>Next</h2></header>
+      <ul class="plain-list">
+        <li>Longer training and a bigger network on Iridis</li>
+        <li>The angle of attack extrapolation split</li>
+        <li>One run of the official evaluation, on the final model</li>
+      </ul>
+    </section>
+
+    <a class="p-next" href="rl-gust-control.html">
+      <div><small>Next project · P/03</small><strong>RL gust control</strong></div>
+      <span aria-hidden="true">→</span>
+    </a>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>pinnit lab · 2026</span>
+    <a href="../index.html#projects">All projects</a>
+    <a href="#">Back to top ↑</a>
+  </div>
+</footer>
+
+<script src="../assets/lab.js"></script>
+<script src="../assets/hess-smith.js"></script>
+<script src="../assets/data/foilprint-story.js"></script>
+<script src="../assets/fp-story.js"></script>
+<script>
+/* Hero: the Hess–Smith panel method (assets/hess-smith.js) on a NACA 2412, sweeping slowly through angle of attack.
+   Surface C_p is plotted against chord above the aerofoil, -C_p upward (upper surface accent, lower surface blue).
+   C_L is the inviscid value from the solved circulation. Solved fresh for each frame's angle. */
+(function(){
+  // ---- settings ----
+  const CODE = "2412";
+  const N_SIDE = 70;                       // panels per surface
+  const ALPHA_LO_DEG = -2, ALPHA_HI_DEG = 8, PERIOD_S = 14;   // the sweep
+  const CP_TOP = 90;                       // px kept clear above the C_p plot (the nav)
+  const CHORD_FRAC_WIDE = 0.5, CHORD_FRAC_NARROW = 0.82;
+  const CENTRE_WIDE = [0.64, 0.5], CENTRE_NARROW = [0.5, 0.4];
+
+  const canvas = document.getElementById("hero-cp"), ctx = canvas.getContext("2d");
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const geom = HessSmith.geometry(HessSmith.naca4Nodes(CODE, N_SIDE));
+  document.getElementById("ro-n").textContent = geom.N;
+
+  let W = 0, H = 0, s = 1, x0 = 0, y0 = 0, zc = 0, kc = 1;
+  function resize() {
+    const r = canvas.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    W = r.width; H = r.height; canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const narrow = W < 760, [fx, fy] = narrow ? CENTRE_NARROW : CENTRE_WIDE;
+    s = W * (narrow ? CHORD_FRAC_NARROW : CHORD_FRAC_WIDE); x0 = W * fx - s / 2; y0 = H * fy;
+    // C_p = 0 line and scale: -C_p up to 5 (the inviscid suction peak near alpha 8) fits under the top margin, and
+    // C_p = 1 (stagnation) stays clear of the aerofoil
+    kc = (y0 - 0.12 * s - CP_TOP) / 6; zc = CP_TOP + 5 * kc;
+  }
+
+  function draw(alpha) {
+    const sol = HessSmith.solveAt(geom, alpha);
+    const c = Math.cos(alpha), sn = Math.sin(alpha);
+    // body → canvas: pitch nose-up by α about mid-chord
+    const P = (x, y) => { const bx = x - 0.5; return [x0 + s / 2 + (bx * c + y * sn) * s, y0 - (-bx * sn + y * c) * s]; };
+
+    ctx.fillStyle = "#08090b"; ctx.fillRect(0, 0, W, H);
+    // faint engineering grid
+    ctx.strokeStyle = "rgba(236,238,241,0.04)"; ctx.lineWidth = 1;
+    for (let gx = (x0 % 48); gx < W; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+    for (let gy = (y0 % 48); gy < H; gy += 48) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+    // free-stream direction lines
+    ctx.strokeStyle = "rgba(236,238,241,0.07)";
+    for (let k = -6; k <= 6; k++) { const yy = y0 + k * 34; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke(); }
+
+    // the aerofoil
+    ctx.beginPath();
+    for (let i = 0; i < geom.x.length; i++) { const [x, y] = P(geom.x[i], geom.y[i]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.closePath(); ctx.fillStyle = "#14171c"; ctx.fill();
+    ctx.strokeStyle = "rgba(236,238,241,0.8)"; ctx.lineWidth = 1; ctx.stroke();
+
+    // surface C_p against chord, above the aerofoil, -C_p upward: upper surface accent, lower surface blue.
+    // Panels run TE -> lower -> LE -> upper -> TE, so the first N_SIDE are the lower surface.
+    const X = x => x0 + x * s, Z = cp => zc + cp * kc;
+    const lower = [], upper = [];
+    for (let i = 0; i < geom.N; i++) (i < N_SIDE ? lower : upper).push([sol.xm[i], sol.cp[i]]);
+    lower.reverse();                                   // both now LE -> TE
+    ctx.strokeStyle = "rgba(236,238,241,0.22)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(X(0), Z(0)); ctx.lineTo(X(1), Z(0)); ctx.stroke();
+    ctx.beginPath();                                   // the area between the curves is the section lift
+    upper.forEach(([x, cp], i) => i ? ctx.lineTo(X(x), Z(cp)) : ctx.moveTo(X(x), Z(cp)));
+    for (let i = lower.length - 1; i >= 0; i--) ctx.lineTo(X(lower[i][0]), Z(lower[i][1]));
+    ctx.closePath(); ctx.fillStyle = "rgba(255,106,61,0.08)"; ctx.fill();
+    ctx.lineWidth = 1.6; ctx.lineJoin = "round";
+    for (const [pts, col] of [[upper, "rgba(255,106,61,0.9)"], [lower, "rgba(90,176,255,0.9)"]]) {
+      ctx.beginPath(); pts.forEach(([x, cp], i) => i ? ctx.lineTo(X(x), Z(cp)) : ctx.moveTo(X(x), Z(cp)));
+      ctx.strokeStyle = col; ctx.stroke();
+    }
+
+    document.getElementById("ro-a").textContent = (alpha * 180 / Math.PI).toFixed(1) + "°";
+    document.getElementById("ro-cl").textContent = sol.cl.toFixed(2);
+  }
+
+  const alphaAt = t => {
+    const m = (ALPHA_LO_DEG + ALPHA_HI_DEG) / 2, a = (ALPHA_HI_DEG - ALPHA_LO_DEG) / 2;
+    return (m + a * Math.sin(2 * Math.PI * t / PERIOD_S)) * Math.PI / 180;
+  };
+  let running = false, raf = 0, start = performance.now();
+  function loop(now) { draw(alphaAt((now - start) / 1000)); raf = requestAnimationFrame(loop); }
+
+  resize(); draw(6 * Math.PI / 180);
+  addEventListener("resize", () => { resize(); if (!running) draw(6 * Math.PI / 180); });
+  if (reduceMotion) return;
+  new IntersectionObserver(([e]) => {
+    if (e.isIntersecting && !running) { running = true; raf = requestAnimationFrame(loop); }
+    else if (!e.isIntersecting && running) { running = false; cancelAnimationFrame(raf); }
+  }).observe(canvas);
+})();
+</script>
+<script src="../assets/data/foilprint-explorer.js"></script>
+<script src="../assets/fp-explorer.js"></script>
+<script src="../assets/data/foilprint-latent.js"></script>
+<script src="../assets/fp-latent.js"></script>
+</body>
+</html>

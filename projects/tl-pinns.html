@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TL-PINNs · pinnit lab</title>
+<meta name="description" content="Transfer learning with physics informed neural networks: reconstructing the Re = 150 cylinder wake from sparse, aliased data, starting from a PINN trained at Re = 100.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/lab.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<style>
+/* Page-specific: the hero's aliasing demo, the results chart and the signal figures. */
+#hero-wake,#hero-snap{position:absolute;left:0;top:clamp(56px,7vh,80px);height:min(34vh,34vw);width:auto;max-width:none;z-index:-2;display:block;
+  /* lighten: the video's near-black takes the hero's own colour, so no box shows; the bottom fades out */
+  mix-blend-mode:lighten;
+  -webkit-mask-image:linear-gradient(to right,#000 70%,transparent),linear-gradient(to bottom,#000 72%,transparent);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to right,#000 70%,transparent),linear-gradient(to bottom,#000 72%,transparent);mask-composite:intersect}
+.p-hero{overflow:hidden}
+@media (max-width:760px){#hero-wake,#hero-snap{left:0;height:auto;width:130%;top:60px}}
+#hero-wake[hidden],#hero-snap[hidden]{display:none}
+.p-hero::after{background:linear-gradient(to top,var(--bg) 0%,rgba(8,9,11,.7) 30%,rgba(8,9,11,0) 58%)}
+.alias-ui{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.alias-ui button{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-2);background:none;
+  border:1px solid var(--line-2);padding:8px 12px;cursor:pointer}
+.alias-ui button[aria-pressed="true"]{color:var(--accent-ink);background:var(--fg);border-color:var(--fg)}
+
+.grids{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.grids li{background:var(--bg);padding:18px 20px 20px;margin:0}
+.grids b{display:block;font-family:var(--f-mono);font-size:.68rem;letter-spacing:.12em;color:var(--fg-3);font-weight:400;margin-bottom:8px}
+.grids strong{display:block;font-family:var(--f-display);font-weight:300;font-size:1.9rem;letter-spacing:-.03em;line-height:1}
+.grids span{display:block;margin-top:8px;font-size:.9rem;color:var(--fg-2)}
+.grids .below{color:var(--accent)}
+@media (max-width:700px){.grids{grid-template-columns:minmax(0,1fr)}}
+
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart .tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line-2);padding:10px 12px;font-size:.82rem;
+  line-height:1.45;color:var(--fg);max-width:260px;transform:translate(-50%,calc(-100% - 14px));opacity:0;transition:opacity .12s;white-space:nowrap}
+.chart .tip small{display:block;font-family:var(--f-mono);font-size:.66rem;letter-spacing:.08em;color:var(--fg-3);margin-bottom:4px}
+.legend{display:flex;gap:22px;flex-wrap:wrap;align-items:center;font-family:var(--f-mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-2);margin:0 0 14px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{width:16px;height:2px;display:inline-block}
+.legend .sw{margin-left:auto;display:flex;gap:6px}
+.legend .sw button{font:inherit;letter-spacing:inherit;color:var(--fg-2);background:none;border:1px solid var(--line-2);padding:4px 10px;cursor:pointer;text-transform:none}
+.legend .sw button[aria-pressed="true"]{color:var(--bg);background:var(--fg);border-color:var(--fg)}
+
+.fig.wide video{display:block;width:100%;height:auto}
+.signals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.signals .fig{margin:0}
+.signals .frame{background:#fff}
+@media (max-width:800px){.signals{grid-template-columns:minmax(0,1fr)}}
+.fig .frame.white{background:#fff}
+/* the scroll story: the Re = 150 wake pinned on the right (assets/tlpinn-story.js) */
+/* no transform here: it would make a stacking context, and the videos' black would no longer blend into the page */
+.story .stage{display:flex;align-items:center}
+.story .media{position:relative;width:100%;padding-right:var(--gutter);margin-top:-6vh}
+.story .layers{position:relative;aspect-ratio:1600/866;background:var(--bg)}   /* the sticky stage is its own stacking context, so the videos lighten against this */
+.story .layers > video,.story .layers > img{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:lighten;opacity:0;transition:opacity .6s}
+.story .layers > .on{opacity:1}
+.story .ov{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s}
+.story .ov.on{opacity:1}
+.story .ov .bx{position:absolute;border:1px solid rgba(236,238,241,.55)}
+.story .ov .pt{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(8,9,11,.9)}
+.story .ov .lab{position:absolute;font-family:var(--f-mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-3);transform:translateY(-140%)}
+.story .tl{display:block;width:100%;height:64px;margin-top:14px;overflow:visible}
+.story .tl .ax{stroke:var(--line-2)} .story .tl .tick{stroke:#fff;stroke-width:2}
+.story .tl .err{fill:none;stroke:#ffc45c;stroke-width:2;opacity:0;transition:opacity .6s} .story .tl .err.on{opacity:1}
+.story .tl .head{stroke:var(--accent);stroke-width:2}
+.story .tl text{font-family:var(--f-mono);font-size:10px;letter-spacing:.08em;fill:var(--fg-3);text-transform:uppercase}
+@media (max-width:860px){ .story .media{padding:0 var(--gutter);margin-top:0} }
+</style>
+</head>
+<body>
+
+<header class="site-nav over-hero">
+  <a class="brand" href="../index.html" aria-label="pinnit"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="16" r="6" fill="var(--accent)"/><circle cx="18.5" cy="32" r="5" fill="currentColor"/><circle cx="28.5" cy="16" r="4.1" fill="currentColor"/><circle cx="37.5" cy="32" r="3.3" fill="currentColor"/><circle cx="45" cy="16" r="2.5" fill="currentColor"/></svg><span class="wm" aria-hidden="true">p<span class="tt">ı</span>nn<span class="tt">ı</span>t</span></a>
+  <nav aria-label="Main">
+    <a href="../index.html#projects" aria-current="page">Projects</a>
+    <a href="../tutorials/index.html" class="optional">Tutorials</a>
+    <a href="../index.html#about">About</a>
+  </nav>
+</header>
+
+<main>
+  <section class="p-hero dark">
+    <video id="hero-wake" src="../assets/media/tlpinn-hero.mp4" poster="../assets/media/tlpinn-hero.jpg" muted loop playsinline preload="auto"
+           aria-label="Vorticity behind the cylinder at Re 100 from the DNS, over 20 seconds"></video>
+    <img id="hero-snap" hidden src="../assets/media/tlpinn-hero-s4-0.jpg" alt="The same wake, shown only at the training snapshots">
+    <span class="figcap">The Re = 100 DNS, the flow the base model learns: vorticity over the 20 s window. Shown only at the snapshots a TL-PINN is trained on, the shedding all but disappears.</span>
+    <div class="wrap">
+      <span class="eyebrow">Project P/01 · Sparse reconstruction</span>
+      <h1>TL-PINNs</h1>
+      <p class="sub">Transfer learning with physics informed neural networks: rebuilding the Re = 150 cylinder wake from sparse, aliased data, starting from a network trained at Re = 100.</p>
+      <div class="alias-ui" role="group" aria-label="How the wake is sampled">
+        <button type="button" data-n="0" aria-pressed="true">Continuous</button>
+        <button type="button" data-n="10" aria-pressed="false">10 snapshots</button>
+        <button type="button" data-n="4" aria-pressed="false">4 snapshots</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="story dark" aria-label="Reconstructing the wake, step by step">
+    <div class="stage">
+      <div class="media">
+        <div class="layers">
+          <video data-layer="dns" src="../assets/media/tlpinn-story-dns.mp4" poster="../assets/media/tlpinn-story-dns.jpg" muted loop playsinline preload="auto"
+                 aria-label="Vorticity behind the cylinder at Re 150 from the DNS"></video>
+          <img data-layer="snap" src="../assets/media/tlpinn-story-s10-0.jpg" alt="The same wake at the snapshot times only">
+          <video data-layer="pinn" src="../assets/media/tlpinn-story-pinn.mp4" muted loop playsinline preload="auto"
+                 aria-label="The DNS outside the training box and TL-PINN C inside it"></video>
+          <video data-layer="err" src="../assets/media/tlpinn-story-err.mp4" muted loop playsinline preload="auto"
+                 aria-label="Size of the vorticity error of TL-PINN C inside the box"></video>
+          <div class="ov" id="st-ov"></div>
+        </div>
+        <svg class="tl" id="st-tl" role="img" aria-label="The 20 s window: training snapshot times and the reconstruction's vorticity error"></svg>
+      </div>
+    </div>
+    <div class="steps-col">
+      <div class="step" data-show="dns"><div>
+        <span class="eyebrow">01 · The target</span>
+        <h3>The wake at Re = 150</h3>
+        <p>Vorticity from the DNS over a 20 s window. The shedding period is 6.3 s, so resolving it requires at least 7 snapshots (the Nyquist limit).</p>
+      </div></div>
+      <div class="step" data-show="snap" data-n="10"><div>
+        <span class="eyebrow">02 · Sampling</span>
+        <h3>10 snapshots</h3>
+        <p>2.2 s apart: above the Nyquist rate.</p>
+      </div></div>
+      <div class="step" data-show="snap" data-n="4"><div>
+        <span class="eyebrow">02 · Sampling</span>
+        <h3>4 snapshots</h3>
+        <p>6.7 s apart, 1.05 shedding periods. Below the Nyquist rate, the sampled wake appears almost stationary.</p>
+      </div></div>
+      <div class="step" data-show="snap" data-n="4" data-ov="1"><div>
+        <span class="eyebrow">03 · The data</span>
+        <h3>15 × 5 points, 4 times</h3>
+        <p>TL-PINN C is trained on u and v at these 75 points, at the 4 snapshot times: 300 samples in total.</p>
+      </div></div>
+      <div class="step" data-show="pinn"><div>
+        <span class="eyebrow">04 · Reconstruction</span>
+        <h3>TL-PINN C reconstruction</h3>
+        <p>Initialised from the Re = 100 network with the first two layers frozen, and trained with the Navier–Stokes residual at collocation points. The shedding is recovered within the box.</p>
+      </div></div>
+      <div class="step" data-show="err"><div>
+        <span class="eyebrow">05 · Error</span>
+        <h3>Reconstruction error</h3>
+        <p>|ω<sub>PINN</sub> − ω<sub>DNS</sub>| within the box, lowest at the training times. Relative error in u: 3.4% at t = 0, 12% over the window.</p>
+      </div></div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <dl class="specs" style="margin-top:0">
+      <div><dt>Status</dt><dd><span class="tag">Complete</span></dd></div>
+      <div><dt>Type</dt><dd>Part III individual project, Southampton, 2025</dd></div>
+      <div><dt>Supervisor</dt><dd>Dr Sean Symon</dd></div>
+      <div><dt>Data</dt><dd>DNS of the cylinder wake (FreeFem++), Re 100 and 150</dd></div>
+      <div><dt>Stack</dt><dd>TensorFlow 2.7 · NumPy · SciPy</dd></div>
+      <div><dt>Code</dt><dd><a href="https://github.com/Freddie-Ellis/TL-PINNs">GitHub ↗</a></dd></div>
+    </dl>
+
+    <section class="p-sec">
+      <header><span class="eyebrow">01</span><h2>Overview</h2></header>
+      <div>
+        <p class="lead">A PINN trained on the Re = 100 wake is fine tuned on much sparser Re = 150 data, with its first layers frozen. Sampled below the Nyquist rate, the target data alone would mislead a PINN.</p>
+        <div class="stats">
+          <div><b>100 → 150</b><span>Reynolds number, source to target</span></div>
+          <div><b>4</b><span>snapshots in 20 s at Re 150 (7 needed)</span></div>
+          <div><b>3.4%</b><span>error in u at t = 0, 4 snapshots (12% over the window)</span></div>
+          <div><b>8 × 20</b><span>hidden layers × neurons, tanh</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="p-sec">
+      <header><span class="eyebrow">02</span><h2>Method</h2></header>
+      <div>
+        <ol class="steps compact">
+          <li><b>01 · BASE</b><strong>Train at Re = 100</strong><span>Velocity on a 35 × 15 × 10 grid; a checkpoint every 10k iterations gives ten base models.</span></li>
+          <li><b>02 · FREEZE</b><strong>Fix the first two layers</strong><span>They hold the shared structure of the wake.</span></li>
+          <li><b>03 · RETRAIN</b><strong>100k iterations at Re = 150</strong><span>On sparser data, as simulated PIV sheets.</span></li>
+          <li><b>04 · PHYSICS</b><strong>Collocation points</strong><span>500 random points where the Navier–Stokes residual is enforced, between the data.</span></li>
+        </ol>
+        <figure class="fig">
+          <div class="frame white"><img src="../assets/media/tlpinn-schematic.jpg" alt="Schematic of the PINN: inputs x, y, t, eight hidden layers with the first two frozen, outputs u and v, and the Navier-Stokes residuals with unknown parameters lambda 1 and lambda 2"></div>
+          <figcaption>The network. λ<sub>1</sub> and λ<sub>2</sub> (1 and 1/Re) are learned with it, as in Raissi et al. (2019).</figcaption>
+        </figure>
+        <ul class="grids" aria-label="Training grids at Re = 150">
+          <li><b>TL-PINN A</b><strong>35 × 15 × 10</strong><span>Same grid as the base model: 10 snapshots</span></li>
+          <li><b>TL-PINN B</b><strong>25 × 10 × 5</strong><span class="below">5 snapshots: below Nyquist</span></li>
+          <li><b>TL-PINN C</b><strong>15 × 5 × 4</strong><span class="below">4 snapshots: below Nyquist</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="p-sec">
+      <header><span class="eyebrow">03</span><h2>Results</h2></header>
+      <div>
+        <figure class="fig wide" style="margin-top:0">
+          <div class="frame"><video src="../assets/media/tlpinn-compare.mp4" poster="../assets/media/tlpinn-compare.jpg" autoplay muted loop playsinline preload="metadata"
+               aria-label="Vorticity in the cylinder wake over 20 seconds: the DNS on the left, the Re = 100 base model in the centre, the TL-PINN C prediction on the right"></video></div>
+          <figcaption>Vorticity at Re = 150 over the 20 s window. Left: the DNS. Centre: the Re = 100 base model (60k iterations), applied without fine tuning. Right: TL-PINN C, fine tuned from that base model. Ticks on the timeline are TL-PINN C's 4 training snapshots; its 15 × 5 data points grow at those moments.</figcaption>
+        </figure>
+        <figure class="fig" style="margin-top:0">
+          <div class="legend"><span><i style="background:#4a4f57"></i>Base model, no transfer</span><span><i style="background:#e2501f"></i>TL-PINN C</span></div>
+          <div class="chart" id="base-chart"><svg role="img" aria-label="Relative L2 error in u over the 20 second window at Re = 150. The Re = 100 base model stays between 24 and 33 percent. TL-PINN C is 3.4 percent at the first training snapshot and peaks at 16 percent between snapshots."></svg><div class="tip" role="status"></div></div>
+          <figcaption>Relative L2 error in u inside the box at Re = 150. The base model, trained only at Re = 100, has an error of 32.6% at t = 0 and 27.4% over the window. Fine tuning on the sparse Re = 150 data brings this to 3.4% at t = 0 and 12.3% over the window.</figcaption>
+        </figure>
+        <figure class="fig" style="margin-top:0">
+          <div class="legend">
+            <span><i style="background:#1f6fd1"></i>A · 35×15×10</span><span><i style="background:#1b8a5a"></i>B · 25×10×5</span><span><i style="background:#e2501f"></i>C · 15×5×4</span>
+            <span class="sw" role="group" aria-label="Velocity component"><button type="button" data-k="u" aria-pressed="true">u</button><button type="button" data-k="v" aria-pressed="false">v</button></span>
+          </div>
+          <div class="chart" id="err-chart"><svg role="img" aria-label="Relative L2 error of the Re = 150 velocity prediction for TL-PINNs A, B and C, against the base model each started from"></svg><div class="tip" role="status"></div></div>
+          <figcaption>Relative L2 error of the predicted velocity at Re = 150, for each base model the TL-PINN started from (iterations it was trained at Re = 100). Measured at t = 0, the first training snapshot. Hover a point for the learned PDE parameters' errors.</figcaption>
+        </figure>
+        <div class="signals">
+          <figure class="fig"><div class="frame"><img src="../assets/media/tlpinn-signal-tl10k.jpg" alt="Cross stream velocity against time at one point: true signal and the TL-PINN C prediction from the 10,000 iteration base model"></div>
+            <figcaption>TL-PINN C, from the 10k base model</figcaption></figure>
+          <figure class="fig"><div class="frame"><img src="../assets/media/tlpinn-signal-tl100k.jpg" alt="Cross stream velocity against time: true signal and the TL-PINN C prediction from the 100,000 iteration base model"></div>
+            <figcaption>TL-PINN C, from the 100k base model</figcaption></figure>
+          <figure class="fig"><div class="frame"><img src="../assets/media/tlpinn-signal-pinn.jpg" alt="Cross stream velocity against time: true signal and a standard PINN trained on the same sparse data, which only joins the training points"></div>
+            <figcaption>A standard PINN on the same data</figcaption></figure>
+        </div>
+        <p style="margin:14px 0 0;font-family:var(--f-mono);font-size:.7rem;letter-spacing:.04em;line-height:1.6;color:var(--fg-3)">Cross stream velocity v at (x = 1, y = 0) over the 20 s window: DNS in blue, prediction in red, training samples as dots. The standard PINN joins the dots; the transferred ones recover the shedding.</p>
+      </div>
+    </section>
+
+
+    <a class="p-next" href="foilprint.html">
+      <div><small>Newest project · P/04</small><strong>foilprint</strong></div>
+      <span aria-hidden="true">→</span>
+    </a>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>pinnit lab · 2026</span>
+    <a href="../index.html#projects">All projects</a>
+    <a href="#">Back to top ↑</a>
+  </div>
+</footer>
+
+<script src="../assets/lab.js"></script>
+<script src="../assets/tlpinn-hero.js"></script>
+<script src="../assets/data/tlpinn-story.js"></script>
+<script src="../assets/tlpinn-story.js"></script>
+<script>
+/* Results: relative L2 error of the Re = 150 velocity for TL-PINNs A, B and C against the base model each started
+   from. Numbers from the report's tables 4.2, 4.3 and 4.4 (u, v; λ1 and λ2 errors in the tooltip). */
+(function(){
+  // ---- data ----
+  const BASES = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];   // base-model iterations, thousands
+  const SERIES = [
+    { name: "A", grid: "35×15×10", colour: "#1f6fd1",
+      u: [2.43, 1.84, 1.81, 1.76, 2.07, 2.28, 1.91, 2.03, 2.24, 1.58], v: [4.46, 3.46, 3.32, 3.74, 3.88, 4.64, 4.30, 3.96, 4.21, 3.80],
+      lam: ["7.86, 103.82", "7.01, 80.28", "9.38, 91.72", "8.85, 55.04", "8.54, 92.27", "9.15, 81.68", "10.96, 72.60", "9.12, 106.59", "9.14, 65.56", "9.46, 63.10"] },
+    { name: "B", grid: "25×10×5", colour: "#1b8a5a",
+      u: [2.10, 1.41, 1.78, 1.51, 2.47, 2.47, 2.22, 2.82, 2.32, 1.65], v: [2.64, 2.67, 2.12, 2.39, 2.19, 2.63, 2.42, 2.68, 2.23, 2.93],
+      lam: ["6.95, 61.12", "5.66, 7.77", "6.30, 15.61", "5.05, 13.22", "6.83, 18.70", "5.79, 25.85", "7.16, 15.49", "6.18, 11.98", "6.96, 6.88", "6.93, 6.83"] },
+    { name: "C", grid: "15×5×4", colour: "#e2501f",
+      u: [7.74, 9.49, 6.15, 7.07, 4.73, 3.38, 4.82, 8.89, 4.85, 4.99], v: [4.43, 9.95, 6.21, 4.72, 4.41, 3.33, 4.30, 4.09, 4.25, 7.01],
+      lam: ["0.58, 0.53", "1.31, 8.64", "1.13, 19.82", "0.08, 23.77", "2.25, 26.66", "1.20, 12.42", "2.13, 39.68", "2.58, 55.42", "1.01, 27.28", "2.44, 5.90"] },
+  ];
+
+  const wrap = document.getElementById("err-chart"), svg = wrap.querySelector("svg"), tip = wrap.querySelector(".tip");
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (name, attrs, parent = svg) => { const e = document.createElementNS(NS, name); for (const a in attrs) e.setAttribute(a, attrs[a]); parent.appendChild(e); return e; };
+  const VH = 320, M = { l: 44, r: 20, t: 14, b: 40 }, Y_HI = 10;
+  let VW = 720;   // viewBox width follows the element, so text stays readable on phones
+  const X = (i) => M.l + i / (BASES.length - 1) * (VW - M.l - M.r);
+  const Y = (v) => M.t + (Y_HI - v) / Y_HI * (VH - M.t - M.b);
+
+  function draw(key) {
+    VW = Math.max(340, Math.min(720, wrap.clientWidth || 720));
+    svg.setAttribute("viewBox", `0 0 ${VW} ${VH}`);
+    svg.replaceChildren();
+    for (let v = 0; v <= Y_HI; v += 2) {
+      el("line", { x1: M.l, x2: VW - M.r, y1: Y(v), y2: Y(v), stroke: "rgba(18,20,24,0.09)" });
+      el("text", { x: M.l - 10, y: Y(v) + 4, "text-anchor": "end", fill: "#6f747c", "font-size": 11, "font-family": "IBM Plex Mono, monospace" }).textContent = v + "%";
+    }
+    BASES.forEach((b, i) => { if (VW >= 500 || i % 2) el("text", { x: X(i), y: VH - M.b + 20, "text-anchor": "middle", fill: "#6f747c", "font-size": 10, "font-family": "IBM Plex Mono, monospace" }).textContent = b + "k"; });
+    el("text", { x: M.l, y: VH - 2, fill: "#6f747c", "font-size": 10, "font-family": "IBM Plex Mono, monospace", "letter-spacing": "1" }).textContent = "BASE MODEL, ITERATIONS AT RE = 100";
+    for (const s of SERIES) {
+      el("path", { d: "M" + s[key].map((v, i) => `${X(i)},${Y(v)}`).join("L"), fill: "none", stroke: s.colour, "stroke-width": 2, "stroke-linejoin": "round" });
+      s[key].forEach((v, i) => {
+        const g = el("g", { tabindex: 0, role: "img", "aria-label": `TL-PINN ${s.name}, ${BASES[i]}k base: ${key} error ${v}%` });
+        g.style.outline = "none";
+        el("circle", { cx: X(i), cy: Y(v), r: 4.5, fill: s.colour, stroke: "#f3f2ee", "stroke-width": 2 }, g);
+        el("circle", { cx: X(i), cy: Y(v), r: 13, fill: "transparent" }, g);
+        const show = () => {
+          const r = svg.getBoundingClientRect(), sc = r.width / VW;
+          tip.innerHTML = `<small>TL-PINN ${s.name} · ${s.grid} · ${BASES[i]}k BASE</small>Error in u ${s.u[i]}%, v ${s.v[i]}%<br>Error in λ<sub>1</sub>, λ<sub>2</sub>: ${s.lam[i]}%`;
+          tip.style.left = X(i) * sc + "px"; tip.style.top = Y(v) * sc + "px"; tip.style.opacity = 1;
+        };
+        g.addEventListener("pointerenter", show); g.addEventListener("focus", show);
+        g.addEventListener("pointerleave", () => tip.style.opacity = 0); g.addEventListener("blur", () => tip.style.opacity = 0);
+      });
+    }
+    // end labels, pushed at least 14 px apart so close lines stay readable
+    const ends = SERIES.map((s) => ({ name: s.name, y: Y(s[key][BASES.length - 1]) + 4 })).sort((p, q) => p.y - q.y);
+    for (let k = 1; k < ends.length; k++) ends[k].y = Math.max(ends[k].y, ends[k - 1].y + 14);
+    for (const e of ends) el("text", { x: X(BASES.length - 1) + 8, y: e.y, fill: "#121418", "font-size": 12, "font-family": "Inter Tight, sans-serif" }).textContent = e.name;
+  }
+  const sw = [...document.querySelectorAll(".legend .sw button")];
+  sw.forEach((b) => b.addEventListener("click", () => { sw.forEach((o) => o.setAttribute("aria-pressed", String(o === b))); current = b.dataset.k; draw(current); }));
+  let current = "u";
+  draw(current);
+  addEventListener("resize", () => draw(current));
+})();
+</script>
+<script src="../assets/data/tlpinn-base-vs-tl.js"></script>
+<script src="../assets/tlpinn-base-chart.js"></script>
+</body>
+</html>

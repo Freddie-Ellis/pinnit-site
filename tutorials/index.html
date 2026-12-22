@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>tutorials · pinnit</title>
+<meta name="description" content="Interactive tutorials on the basics of physics informed machine learning, with small networks trained live in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#ECEBE6; --paper-2:#E1DFD8; --ink:#151515; --ink-soft:#57554F;
+  --red:#D2261C; --yellow:#F2B705; --blue:#1E4FA0; --on-block:#F4F3EF;
+  --f-display:"Jost","Futura","Century Gothic","Avenir Next",system-ui,sans-serif;
+  --f-body:"Source Serif 4","Iowan Old Style","Charter",Georgia,serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme:light;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#151517; --paper-2:#1E1E21; --ink:#ECEBE6; --ink-soft:#A9A79F;
+    --red:#E8483D; --yellow:#F5C22B; --blue:#4C80DA; --on-block:#F4F3EF;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#151517; --paper-2:#1E1E21; --ink:#ECEBE6; --ink-soft:#A9A79F;
+  --red:#E8483D; --yellow:#F5C22B; --blue:#4C80DA; --on-block:#F4F3EF;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:19px;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);text-transform:lowercase;letter-spacing:-.02em;text-wrap:balance}
+
+.top .wrap{display:flex;align-items:baseline;justify-content:space-between;gap:20px;padding-block:22px;flex-wrap:wrap;border-bottom:1px solid rgba(236,238,241,.14)}
+.mark{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--f-display);font-weight:600;font-size:1.4rem}
+.mark i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--red)}
+.back{font-family:var(--f-display);font-size:1rem;text-decoration:none}
+.back:hover{text-decoration:underline;text-decoration-color:var(--red)}
+
+.head .wrap{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px;padding-block:64px 56px;align-items:end;border-bottom:1px solid rgba(236,238,241,.14)}
+.head h1{font-weight:500;font-size:clamp(3rem,8vw,7rem);line-height:.88;margin:0;position:relative;z-index:0}
+.head h1 span{display:inline-block;position:relative;color:#151515;padding:0 .1em}
+.head h1 span::before{content:"";position:absolute;left:0;right:0;top:-.06em;bottom:-.08em;background:var(--yellow);z-index:-1}
+.head p{margin:0 0 14px;max-width:32em}
+.head p:last-child{margin-bottom:0}
+
+.list > .wrap{padding-block:56px 72px}
+.tut{display:grid;grid-template-columns:auto minmax(0,7fr) minmax(0,4fr);border:1px solid rgba(236,238,241,.14);text-decoration:none;color:var(--ink);transition:background .15s}
+.tut + .tut{border-top:0}
+.tut:hover{background:var(--paper-2)}
+.tut .num{font-family:var(--f-display);font-weight:600;font-size:clamp(3rem,6vw,5rem);line-height:1;padding:28px 24px;border-right:1px solid rgba(236,238,241,.14);min-width:2.2em;text-align:center}
+.tut .pt{padding:28px 32px 32px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.tut .when{font-family:var(--f-display);font-size:1rem;color:var(--ink-soft)}
+.tut h2{font-weight:500;font-size:clamp(2rem,4.4vw,3.4rem);line-height:.95;margin:0}
+.tut p{margin:0;max-width:30em}
+.tut .go{font-family:var(--f-display);font-size:1.05rem;margin-top:6px}
+.tut:hover .go{text-decoration:underline;text-decoration-color:var(--red)}
+.tut svg{width:100%;height:100%;display:block;border-left:1px solid rgba(236,238,241,.14);min-height:190px}
+
+.notes{border-top:1px solid rgba(236,238,241,.14)}
+.notes .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding-block:0}
+.notes .wrap > div{padding:36px 28px 44px 0;min-width:0}
+.notes .wrap > div + div{padding-left:28px;border-left:1px solid rgba(236,238,241,.14)}
+.notes h3{font-weight:600;font-size:1.5rem;line-height:1.05;margin:0 0 10px}
+.notes p{margin:0;font-size:1rem;line-height:1.55}
+
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:22px;border-top:1px solid rgba(236,238,241,.14);font-family:var(--f-display);font-size:.95rem;color:var(--ink-soft);text-transform:lowercase}
+
+@media (max-width:860px){
+  .head .wrap{grid-template-columns:minmax(0,1fr);gap:24px}
+  .tut{grid-template-columns:auto minmax(0,1fr)}
+  .tut svg{grid-column:1/-1;border-left:0;border-top:1px solid rgba(236,238,241,.14);min-height:0;aspect-ratio:3/1}
+  .notes .wrap{grid-template-columns:minmax(0,1fr)}
+  .notes .wrap > div{padding:28px 0}
+  .notes .wrap > div + div{padding-left:0;border-left:0;border-top:1px solid rgba(236,238,241,.14)}
+}
+@media (max-width:560px){
+  body{font-size:17px}
+  .tut .num{padding:20px 14px;font-size:2.6rem}
+  .tut .pt{padding:20px 18px 24px}
+}
+</style>
+<link rel="stylesheet" href="../assets/lab.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body class="legacy">
+
+<header class="site-nav">
+  <a class="brand" href="../index.html" aria-label="pinnit"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="16" r="6" fill="var(--accent)"/><circle cx="18.5" cy="32" r="5" fill="currentColor"/><circle cx="28.5" cy="16" r="4.1" fill="currentColor"/><circle cx="37.5" cy="32" r="3.3" fill="currentColor"/><circle cx="45" cy="16" r="2.5" fill="currentColor"/></svg><span class="wm" aria-hidden="true">p<span class="tt">ı</span>nn<span class="tt">ı</span>t</span></a>
+  <nav aria-label="Main">
+    <a href="../index.html#projects">Projects</a>
+    <a href="../tutorials/index.html" class="optional" aria-current="page">Tutorials</a>
+    <a href="../index.html#about">About</a>
+  </nav>
+</header>
+
+<section class="head">
+  <div class="wrap">
+    <h1>tutorials: the <span>basics</span></h1>
+    <div>
+      <p>Three short, hands on introductions to physics informed machine learning. Each one has a figure you can play with, and the networks in them train live in your browser, so every number you see is computed there and then.</p>
+      <p>No coding needed. If you know roughly what a slope is, you have enough maths to follow along.</p>
+    </div>
+  </div>
+</section>
+
+<main class="list">
+  <div class="wrap">
+    <a class="tut" href="scoring-a-curve.html">
+      <span class="num">1</span>
+      <div class="pt">
+        <span class="when">about 10 minutes</span>
+        <h2>scoring a curve</h2>
+        <p>Drag a curve around and watch an equation grade it. What a residual is, and why physics alone can't pick out one answer.</p>
+        <span class="go">start →</span>
+      </div>
+      <svg viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="200" fill="var(--yellow)"/><path d="M30 40 C 90 120, 160 150, 280 160" fill="none" stroke="var(--blue)" stroke-width="10"/><g fill="var(--blue)"><rect x="22" y="32" width="16" height="16"/><rect x="112" y="118" width="16" height="16"/><rect x="200" y="146" width="16" height="16"/></g><circle cx="240" cy="60" r="26" fill="var(--red)"/></svg>
+    </a>
+    <a class="tut" href="a-first-pinn.html">
+      <span class="num">2</span>
+      <div class="pt">
+        <span class="when">about 15 minutes</span>
+        <h2>a first pinn</h2>
+        <p>Train two small networks on a few measurements of a bouncing spring, one with the equation of motion and one without, and compare.</p>
+        <span class="go">start →</span>
+      </div>
+      <svg viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="200" fill="var(--blue)"/><path d="M20 40 Q 50 160 80 100 T 140 100 T 200 100 T 260 100 T 320 100" fill="none" stroke="var(--yellow)" stroke-width="10"/><g fill="var(--on-block)"><rect x="18" y="34" width="14" height="14"/><rect x="44" y="120" width="14" height="14"/></g><circle cx="250" cy="44" r="20" fill="var(--red)"/></svg>
+    </a>
+    <a class="tut" href="the-hidden-parameter.html">
+      <span class="num">3</span>
+      <div class="pt">
+        <span class="when">about 15 minutes</span>
+        <h2>the hidden parameter</h2>
+        <p>Hide the spring's friction and let the network work it out from the data. An inverse problem, and what noise does to the answer.</p>
+        <span class="go">start →</span>
+      </div>
+      <svg viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="200" fill="var(--red)"/><polygon points="150,30 250,180 50,180" fill="var(--yellow)"/><rect x="128" y="108" width="44" height="44" fill="var(--blue)"/><text x="150" y="141" text-anchor="middle" font-family="Jost, sans-serif" font-size="30" font-weight="600" fill="var(--on-block)">μ</text></svg>
+    </a>
+  </div>
+</main>
+
+<section class="notes" aria-label="About these tutorials">
+  <div class="wrap">
+    <div>
+      <h3>in order</h3>
+      <p>Each tutorial builds on the one before. Start with the first, even if you've trained a network before. The residual is the idea everything else rests on.</p>
+    </div>
+    <div>
+      <h3>honest figures</h3>
+      <p>The examples use equations with known exact solutions, so you can check every result against the truth. Training is seeded, so the same settings always give the same run.</p>
+    </div>
+    <div>
+      <h3>then the research</h3>
+      <p>After the basics, the <a href="../projects/tl-pinns.html">TL-PINNs project</a> applies the same ideas to a real fluid flow, the wake behind a cylinder.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>pinnit lab · 2026</span>
+    <a href="../index.html">Home</a>
+    <a href="#">Back to top ↑</a>
+  </div>
+</footer>
+</body>
+</html>

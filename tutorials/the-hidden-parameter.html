@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>the hidden parameter · pinnit tutorials</title>
+<meta name="description" content="Tutorial 3: use a physics informed neural network to work out an unknown friction coefficient from noisy measurements.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#ECEBE6; --paper-2:#E1DFD8; --ink:#151515; --ink-soft:#57554F;
+  --red:#D2261C; --yellow:#F2B705; --blue:#1E4FA0; --on-block:#F4F3EF;
+  --f-display:"Jost","Futura","Century Gothic","Avenir Next",system-ui,sans-serif;
+  --f-body:"Source Serif 4","Iowan Old Style","Charter",Georgia,serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme:light;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#151517; --paper-2:#1E1E21; --ink:#ECEBE6; --ink-soft:#A9A79F;
+    --red:#E8483D; --yellow:#F5C22B; --blue:#4C80DA; --on-block:#F4F3EF;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#151517; --paper-2:#1E1E21; --ink:#ECEBE6; --ink-soft:#A9A79F;
+  --red:#E8483D; --yellow:#F5C22B; --blue:#4C80DA; --on-block:#F4F3EF;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:19px;line-height:1.65;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--red)}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);text-transform:lowercase;letter-spacing:-.02em;text-wrap:balance}
+
+.top .wrap{display:flex;align-items:baseline;justify-content:space-between;gap:20px;padding-block:22px;flex-wrap:wrap;border-bottom:1px solid rgba(236,238,241,.14)}
+.mark{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--f-display);font-weight:600;font-size:1.4rem}
+.mark i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--red)}
+.back{font-family:var(--f-display);font-size:1rem;text-decoration:none}
+.back:hover{text-decoration:underline;text-decoration-color:var(--red)}
+
+.head .wrap{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:48px;padding-block:64px 48px;align-items:end;border-bottom:1px solid rgba(236,238,241,.14)}
+.head h1{font-weight:500;font-size:clamp(3rem,8vw,7rem);line-height:.88;margin:0}
+.head h1{position:relative;z-index:0}
+.head h1 span{display:inline-block;position:relative;color:#151515;padding:0 .1em}
+.head h1 span::before{content:"";position:absolute;left:0;right:0;top:-.06em;bottom:-.08em;background:var(--yellow);z-index:-1}
+.sub{position:relative;z-index:1;font-size:1.25rem;line-height:1.45;margin:24px 0 0;max-width:28em}
+.meta{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-family:var(--f-display);font-size:1rem}
+.meta dt{color:var(--ink-soft);text-transform:lowercase}
+.meta dd{margin:0}
+.part{display:inline-block;background:var(--blue);color:var(--on-block);padding:0 8px;font-family:var(--f-display)}
+
+article .wrap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:48px;padding-block:56px 80px}
+.toc{position:sticky;top:24px;align-self:start;font-family:var(--f-display);font-size:.98rem}
+.toc ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.toc a{text-decoration:none;color:var(--ink-soft)}
+.toc a:hover{color:var(--ink)}
+.body{max-width:38em;min-width:0}
+.body h2{font-weight:600;font-size:2rem;line-height:1.05;margin:56px 0 16px}
+.body h2:first-child{margin-top:0}
+.body p{margin:0 0 18px}
+.body ul{margin:0 0 18px;padding-left:1.2em}
+.body li{margin-bottom:8px}
+.eq{font-family:var(--f-mono);font-size:.92rem;background:var(--paper-2);padding:16px 18px;margin:8px 0 22px;overflow-x:auto;white-space:pre;line-height:1.7}
+code{font-family:var(--f-mono);font-size:.88em;background:var(--paper-2);padding:1px 5px}
+.aside{border-left:6px solid var(--yellow);padding:4px 0 4px 18px;margin:0 0 22px}
+.aside p:last-child{margin-bottom:0}
+
+figure{margin:28px 0 30px}
+.plot{border:1px solid rgba(236,238,241,.14);background:var(--paper);position:relative}
+.plot canvas{display:block;width:100%;touch-action:none;cursor:grab}
+.plot canvas.dragging{cursor:grabbing}
+.controls{display:flex;flex-wrap:wrap;border:1px solid rgba(236,238,241,.14);border-top:0}
+.controls button{flex:1 1 0;min-width:120px;font-family:var(--f-display);font-size:1rem;padding:9px 8px;background:var(--paper);color:var(--ink);border:0;border-right:1px solid rgba(236,238,241,.14);cursor:pointer;text-transform:lowercase}
+.controls button:last-child{border-right:0}
+.controls button:hover{background:var(--paper-2)}
+.controls button[aria-pressed="true"]{background:var(--blue);color:var(--on-block)}
+.panel{border:1px solid rgba(236,238,241,.14);border-top:0;padding:14px 18px;display:flex;flex-direction:column;gap:12px;font-family:var(--f-display);font-size:1rem}
+.range{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.range label{min-width:9em}
+.range input{flex:1;min-width:140px;accent-color:var(--blue)}
+.range output{font-variant-numeric:tabular-nums;min-width:3.5em;text-align:right;font-weight:600}
+.read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid rgba(236,238,241,.14);border-top:0}
+.read div{padding:12px 16px;border-right:1px solid rgba(236,238,241,.14);font-family:var(--f-display);min-width:0}
+.read div:last-child{border-right:0}
+.read span{display:block;font-size:.85rem;color:var(--ink-soft);text-transform:lowercase}
+.read b{display:block;font-weight:600;font-size:1.35rem;font-variant-numeric:tabular-nums}
+.read .total{background:var(--yellow);color:#151515}
+.read .total span{color:#151515;opacity:.75}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-family:var(--f-display);font-size:.9rem;color:var(--ink-soft);margin-top:10px}
+.key span::before{content:"";display:inline-block;width:16px;height:4px;margin-right:7px;vertical-align:4px;background:var(--ink-soft)}
+.key .k-u::before{background:var(--blue)}
+.key .k-r::before{background:var(--red)}
+.key .k-y::before{background:var(--yellow)}
+.key .k-x::before{background:none;height:0;border-top:2px dashed var(--ink)}
+.key .k-m::before{width:10px;height:10px;vertical-align:0;background:var(--ink)}
+figcaption{font-size:.9rem;line-height:1.45;color:var(--ink-soft);margin-top:12px;font-style:italic}
+
+.next-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;border:1px solid rgba(236,238,241,.14);padding:22px 24px;text-decoration:none;margin-top:8px}
+.next-card:hover{background:var(--paper-2)}
+.next-card small{display:block;font-family:var(--f-display);color:var(--ink-soft);font-size:.95rem}
+.next-card strong{display:block;font-family:var(--f-display);font-weight:500;font-size:1.8rem;line-height:1.05;text-transform:lowercase}
+.next-card i{width:28px;height:28px;background:var(--red);border-radius:50%}
+
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:22px;border-top:1px solid rgba(236,238,241,.14);font-family:var(--f-display);font-size:.95rem;color:var(--ink-soft);text-transform:lowercase}
+
+@media (max-width:860px){
+  .head .wrap,article .wrap{grid-template-columns:minmax(0,1fr);gap:28px}
+  .toc{position:static}
+  .toc ol{flex-direction:row;flex-wrap:wrap;gap:6px 18px}
+}
+@media (max-width:560px){
+  body{font-size:17px}
+  .read{grid-template-columns:minmax(0,1fr)}
+  .read div{border-right:0;border-bottom:1px solid rgba(236,238,241,.14)}
+  .read div:last-child{border-bottom:0}
+  .controls button{min-width:50%;border-bottom:1px solid rgba(236,238,241,.14)}
+  .range{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}
+  .range label{grid-column:1/-1;min-width:0}
+  .range input{min-width:0}
+}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+
+.plot canvas{cursor:default}
+.plot + .plot{border-top:0}
+.status{font-family:var(--f-display);font-size:.95rem;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.read .blue{background:var(--blue);color:var(--on-block)}
+.read .blue span{color:var(--on-block);opacity:.8}
+.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid rgba(236,238,241,.14);margin:8px 0 22px}
+.compare div{padding:16px 18px;min-width:0}
+.compare div+div{border-left:1px solid rgba(236,238,241,.14)}
+.compare h3{margin:0 0 6px;font-weight:600;font-size:1.25rem}
+.compare p{margin:0;font-size:1rem;line-height:1.5}
+@media (max-width:560px){.compare{grid-template-columns:minmax(0,1fr)}.compare div+div{border-left:0;border-top:1px solid rgba(236,238,241,.14)}}
+</style>
+<link rel="stylesheet" href="../assets/lab.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body class="legacy">
+
+<header class="site-nav">
+  <a class="brand" href="../index.html" aria-label="pinnit"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="16" r="6" fill="var(--accent)"/><circle cx="18.5" cy="32" r="5" fill="currentColor"/><circle cx="28.5" cy="16" r="4.1" fill="currentColor"/><circle cx="37.5" cy="32" r="3.3" fill="currentColor"/><circle cx="45" cy="16" r="2.5" fill="currentColor"/></svg><span class="wm" aria-hidden="true">p<span class="tt">ı</span>nn<span class="tt">ı</span>t</span></a>
+  <nav aria-label="Main">
+    <a href="../index.html#projects">Projects</a>
+    <a href="../tutorials/index.html" class="optional" aria-current="page">Tutorials</a>
+    <a href="../index.html#about">About</a>
+  </nav>
+</header>
+
+<section class="head">
+  <div class="wrap">
+    <div>
+      <h1>the hidden <span>parameter</span></h1>
+      <p class="sub">The same spring, but now we don't know how much friction there is. A PINN can learn the motion and the missing number together.</p>
+    </div>
+    <dl class="meta">
+      <dt>tutorial</dt><dd><span class="part">3 of 3</span></dd>
+      <dt>time</dt><dd>about 15 minutes</dd>
+      <dt>needs</dt><dd><a href="a-first-pinn.html">a first pinn</a></dd>
+      <dt>by</dt><dd>Freddie Ellis</dd>
+    </dl>
+  </div>
+</section>
+
+<article>
+  <div class="wrap">
+    <nav class="toc" aria-label="Sections">
+      <ol>
+        <li><a href="#flip">flipping the problem</a></li>
+        <li><a href="#how">how it learns μ</a></li>
+        <li><a href="#try">try it</a></li>
+        <li><a href="#noise">when the data is noisy</a></li>
+        <li><a href="#leaves-out">what this leaves out</a></li>
+        <li><a href="#next">where to go next</a></li>
+      </ol>
+    </nav>
+
+    <div class="body">
+      <h2 id="flip">flipping the problem</h2>
+      <p>In the last tutorial we knew the equation completely and used it to fill gaps in the data. That's called a <b>forward problem</b>. Often it's the other way round: you can measure what a system does, but one of the numbers in its equation is unknown. How much friction is in this joint? How quickly does heat leak through this wall? Working that number out from measurements is an <b>inverse problem</b>.</p>
+      <div class="compare">
+        <div><h3>forward</h3><p>Know the equation, including μ. Have a little data. Want the full motion.</p></div>
+        <div><h3>inverse</h3><p>Know the form of the equation, but not μ. Have data. Want μ, and the motion too.</p></div>
+      </div>
+      <p>Traditional inverse methods usually mean solving the equation again and again with different guesses for μ and keeping the best fit. A PINN does it in a single training run.</p>
+
+      <h2 id="how">how it learns μ</h2>
+      <p>The trick is small. In the physics loss, μ is just a number:</p>
+      <div class="eq">residual r = (d²u/dt² + <b>μ</b>·du/dt + k·u) / k</div>
+      <p>So far μ was fixed at 4. Now we make it one more adjustable number, alongside the network's 1,153 weights, and start it at a wrong guess. Each training step nudges everything, μ included, to lower the total loss.</p>
+      <p>Why does that find the right μ? The data loss pulls the network's curve towards the measurements. The physics loss can only be small if the curve and μ agree with each other. The only way to make both small at once is a curve that matches the data <i>and</i> a μ that explains it. The measurements pin down the curve, and the curve pins down μ.</p>
+
+      <h2 id="try">try it</h2>
+      <p>Measurements are now spread across the whole second, since we're no longer trying to predict beyond them. The true friction is μ = 4. The network doesn't know that.</p>
+      <figure>
+        <div class="plot"><canvas id="cv" aria-label="Plot of the measurements, the exact motion and the network's fit"></canvas></div>
+        <div class="plot"><canvas id="cv2" aria-label="The network's estimate of mu over training steps, with the true value marked"></canvas></div>
+        <div class="controls">
+          <button type="button" id="b-train" aria-pressed="false">train</button>
+          <button type="button" id="b-reset">reset</button>
+          <button type="button" id="b-seed">new measurements</button>
+        </div>
+        <div class="panel">
+          <div class="range"><label for="mu0">starting guess for μ</label><input type="range" id="mu0" min="0" max="10" step="0.5" value="0"><output id="mu0v" for="mu0">0.0</output></div>
+          <div class="range"><label for="nd">measurements</label><input type="range" id="nd" min="5" max="40" step="1" value="20"><output id="ndv" for="nd">20</output></div>
+          <div class="range"><label for="nz">measurement noise</label><input type="range" id="nz" min="0" max="5" step="1" value="0"><output id="nzv" for="nz">none</output></div>
+          <div class="status" id="status" aria-live="polite">step 0 of 4,000</div>
+        </div>
+        <div class="read">
+          <div class="blue"><span>estimated μ</span><b id="mu">–</b></div>
+          <div><span>true μ</span><b>4.000</b></div>
+          <div><span>miss</span><b id="miss">–</b></div>
+        </div>
+        <div class="key"><span class="k-x">exact motion</span><span class="k-m">measurement</span><span class="k-u">network's fit and μ estimate</span><span class="k-r">true μ</span></div>
+        <figcaption>Figure 1. Trained live in this page: the network as in tutorial 2, plus μ as one extra trainable number (Adam, learning rate 0.05). 40 collocation points across the window, physics weight λ = 1. Measurement times and noise are drawn from a seeded random generator, so a given set of measurements always gives the same run. "New measurements" draws a fresh set.</figcaption>
+      </figure>
+
+      <p>Early on, μ swings about while the network is still a poor fit and the physics loss is pulling it in odd directions. Once the curve locks onto the data, μ settles. With clean data it lands close to 4.</p>
+      <p>Try a starting guess of 10, or 0. The estimate finds its way from either side. Try 5 measurements instead of 20: there's less to pin the curve down, so μ is less certain.</p>
+
+      <h2 id="noise">when the data is noisy</h2>
+      <p>Real measurements are never exact. Turn the noise up and press <b>train</b> again.</p>
+      <p>The fit still looks reasonable, but the estimate of μ settles away from 4, and where it settles changes when you press <b>new measurements</b>. The network is now partly fitting the noise, and μ shifts to suit whatever curve the noisy points suggest. More measurements tend to help, because random errors partly cancel out. Heavier noise pushes the estimate further off.</p>
+      <div class="aside"><p>This is worth taking seriously. A PINN gives you one number for μ, with no error bar attached. Running it several times on different measurement sets, as the "new measurements" button lets you do, is a crude way to see how much that number can move. Proper uncertainty estimates need more machinery, such as Bayesian PINNs or ensembles.</p></div>
+
+      <h2 id="leaves-out">what this leaves out</h2>
+      <ul>
+        <li><b>Only one unknown.</b> Here k is known and only μ is hidden. With several unknowns, different combinations can explain the same data equally well, and the inverse problem may not have a single answer.</li>
+        <li><b>The equation's form is assumed right.</b> If the real friction isn't proportional to velocity, no value of μ fits perfectly, and the PINN will still return a number. The method can't tell you your equation is wrong. You have to check that yourself, for instance by looking at whether the physics loss gets close to zero.</li>
+        <li><b>Derivatives by finite differences,</b> as in tutorial 2. Real code uses automatic differentiation.</li>
+      </ul>
+
+      <h2 id="next">where to go next</h2>
+      <p>That's the core of physics informed machine learning: a flexible function, a residual, and a loss that balances data against physics. Everything else builds on those three pieces.</p>
+      <p>The same idea at full scale is a network that takes position and time and returns the velocity and pressure of a fluid, scored against the Navier–Stokes equations. Pressure is a hidden quantity in much the same sense as μ here: it's never measured directly, but the physics forces the network to infer it. The <a href="../projects/tl-pinns.html">TL-PINNs project</a> applies this approach to the flow behind a cylinder.</p>
+      <p>For further reading, the paper that popularised the method is Raissi, Perdikaris and Karniadakis, "Physics informed neural networks", <i>Journal of Computational Physics</i> 378 (2019).</p>
+      <a class="next-card" href="index.html"><span><small>back to</small><strong>all tutorials</strong></span><i aria-hidden="true"></i></a>
+    </div>
+  </div>
+</article>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>pinnit lab · 2026</span>
+    <a href="index.html">All tutorials</a>
+    <a href="#">Back to top ↑</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  /* A small fully connected network, u = f(t), written out by hand so nothing is hidden.
+     tanh hidden layers, Adam optimiser, seeded initial weights so every run is repeatable.
+     Derivatives of u with respect to t come from central finite differences (see the
+     "what this leaves out" section); gradients with respect to the weights are exact backprop. */
+  function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+  function gauss(r){let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())}
+  function makeNet(sizes,seed){
+    const r=rng(seed),L=[];
+    for(let l=0;l<sizes.length-1;l++){
+      const ni=sizes[l],no=sizes[l+1],s=Math.sqrt(2/(ni+no)),W=new Float64Array(ni*no);
+      for(let i=0;i<W.length;i++)W[i]=gauss(r)*s;
+      L.push({ni,no,W,b:new Float64Array(no),gW:new Float64Array(ni*no),gb:new Float64Array(no),
+        mW:new Float64Array(ni*no),vW:new Float64Array(ni*no),mb:new Float64Array(no),vb:new Float64Array(no)});
+    }
+    return {L,t:0};
+  }
+  function fwd(net,x){
+    let a=new Float64Array([2*x-1]);const acts=[a];
+    for(let l=0;l<net.L.length;l++){
+      const {ni,no,W,b}=net.L[l],z=new Float64Array(no),last=l===net.L.length-1;
+      for(let j=0;j<no;j++){let s=b[j];for(let i=0;i<ni;i++)s+=W[j*ni+i]*a[i];z[j]=last?s:Math.tanh(s)}
+      a=z;acts.push(a);
+    }
+    return acts;
+  }
+  const outOf=a=>a[a.length-1][0];
+  function predict(net,x){return outOf(fwd(net,x))}
+  function back(net,acts,g){
+    let d=new Float64Array([g]);
+    for(let l=net.L.length-1;l>=0;l--){
+      const {ni,no,W,gW,gb}=net.L[l],a=acts[l];
+      if(l<net.L.length-1){const y=acts[l+1];for(let j=0;j<no;j++)d[j]*=1-y[j]*y[j]}
+      const dn=new Float64Array(ni);
+      for(let j=0;j<no;j++){const dj=d[j];gb[j]+=dj;for(let i=0;i<ni;i++){gW[j*ni+i]+=dj*a[i];dn[i]+=W[j*ni+i]*dj}}
+      d=dn;
+    }
+  }
+  function adam(net,lr){
+    net.t++;const c1=1-Math.pow(.9,net.t),c2=1-Math.pow(.999,net.t);
+    for(const l of net.L)for(const [p,g,m,v] of [[l.W,l.gW,l.mW,l.vW],[l.b,l.gb,l.mb,l.vb]])
+      for(let i=0;i<p.length;i++){m[i]=.9*m[i]+.1*g[i];v[i]=.999*v[i]+.001*g[i]*g[i];p[i]-=lr*(m[i]/c1)/(Math.sqrt(v[i]/c2)+1e-8)}
+  }
+  const FD=1e-3;
+  /* One training step. Loss = mean (u − data)² + lam · mean r², with
+     r = (u'' + mu·u' + k·u) / k checked at the collocation times. Returns the two loss
+     terms and dLoss/dmu, which the hidden-parameter tutorial uses to learn mu. */
+  function trainStep(net,data,col,mu,k,lam,lr){
+    for(const l of net.L){l.gW.fill(0);l.gb.fill(0)}
+    let Ld=0,Lp=0,gmu=0;
+    for(const [t,u] of data){const a=fwd(net,t),e=outOf(a)-u;Ld+=e*e;back(net,a,2*e/data.length)}
+    Ld/=data.length;
+    if(lam>0){
+      for(const t of col){
+        const am=fwd(net,t-FD),a0=fwd(net,t),ap=fwd(net,t+FD);
+        const um=outOf(am),u0=outOf(a0),up=outOf(ap);
+        const utt=(up-2*u0+um)/(FD*FD),ut=(up-um)/(2*FD),r=(utt+mu*ut+k*u0)/k;
+        Lp+=r*r;const g=2*r/k*lam/col.length;
+        back(net,ap,g*(1/(FD*FD)+mu/(2*FD)));back(net,a0,g*(k-2/(FD*FD)));back(net,am,g*(1/(FD*FD)-mu/(2*FD)));
+        gmu+=g*ut;
+      }
+      Lp/=col.length;
+    }
+    adam(net,lr);
+    return {Ld,Lp,gmu};
+  }
+  function residualAt(net,t,mu,k){const um=predict(net,t-FD),u0=predict(net,t),up=predict(net,t+FD);return((up-2*u0+um)/(FD*FD)+mu*(up-um)/(2*FD)+k*u0)/k}
+
+  const MU=4,K=144,D=MU/2,OM=Math.sqrt(K-D*D),MAX=4000,LR=0.003,LRMU=0.05,SEED=7,NC=40;
+  const exact=t=>Math.exp(-D*t)*(Math.cos(OM*t)+D/OM*Math.sin(OM*t));
+  const NZ=[0,0.01,0.02,0.05,0.1,0.2],NZL=['none','0.01','0.02','0.05','0.1','0.2'];
+  const $=id=>document.getElementById(id);
+  const cv=$('cv'),ctx=cv.getContext('2d'),cv2=$('cv2'),ctx2=cv2.getContext('2d');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let mu0=0,nd=20,nz=0,dseed=3,net,data,col,mu,am,av,step,hist,running=false,raf=0,c={};
+  function setup(){
+    net=makeNet([1,32,32,1],SEED);
+    const r=rng(dseed);data=[];
+    for(let i=0;i<nd;i++){const t=(i+r())/nd;data.push([t,exact(t)+NZ[nz]*gauss(r)])}
+    col=[];for(let i=0;i<NC;i++)col.push(i/(NC-1));
+    mu=mu0;am=0;av=0;step=0;hist=[[0,mu]];
+  }
+  function trainOnce(){
+    const o=trainStep(net,data,col,mu,K,1,LR);step++;
+    am=.9*am+.1*o.gmu;av=.999*av+.001*o.gmu*o.gmu;
+    mu-=LRMU*(am/(1-.9**step))/(Math.sqrt(av/(1-.999**step))+1e-8);
+    if(step%20===0)hist.push([step,mu]);
+  }
+
+  let W=0,H=0,H2=0;
+  function size(){
+    const dpr=Math.min(2,devicePixelRatio||1);
+    W=cv.getBoundingClientRect().width;H=Math.round(Math.min(420,Math.max(260,W*0.46)));
+    cv.style.height=H+'px';cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+    H2=Math.round(Math.min(220,Math.max(150,W*0.25)));
+    cv2.style.height=H2+'px';cv2.width=Math.round(W*dpr);cv2.height=Math.round(H2*dpr);ctx2.setTransform(dpr,0,0,dpr,0,0);
+  }
+  function readColors(){const cs=getComputedStyle(document.documentElement);for(const k of['paper','paper-2','ink','ink-soft','red','blue','yellow'])c[k]=cs.getPropertyValue('--'+k).trim()}
+  function line(g,f,n,sx,sy){g.beginPath();for(let i=0;i<=n;i++){const t=i/n;i?g.lineTo(sx(t),sy(f(t))):g.moveTo(sx(t),sy(f(t)))}g.stroke()}
+
+  function draw(){
+    const PL=40,PR=W-14,T=16,B=H-34,U0=-1.25,U1=1.25;
+    const sx=t=>PL+t*(PR-PL),sy=u=>B-(Math.max(U0-.3,Math.min(U1+.3,u))-U0)/(U1-U0)*(B-T);
+    ctx.clearRect(0,0,W,H);ctx.font='13px "Inter Tight", system-ui, sans-serif';
+    ctx.strokeStyle=c['ink-soft'];ctx.globalAlpha=.35;ctx.lineWidth=1;
+    for(const u of[-1,0,1]){ctx.beginPath();ctx.moveTo(PL,sy(u));ctx.lineTo(PR,sy(u));ctx.stroke()}ctx.globalAlpha=1;
+    ctx.fillStyle=c['ink-soft'];ctx.textAlign='right';ctx.textBaseline='middle';for(const u of[-1,0,1])ctx.fillText(String(u),PL-8,sy(u));
+    ctx.textAlign='center';ctx.textBaseline='alphabetic';for(const t of[0,.25,.5,.75,1])ctx.fillText(t===0?'t = 0':String(t),sx(t),H-8);
+    ctx.strokeStyle=c.ink;ctx.lineWidth=2;ctx.setLineDash([6,5]);line(ctx,exact,300,sx,sy);ctx.setLineDash([]);
+    ctx.strokeStyle=c.blue;ctx.lineWidth=3;line(ctx,t=>predict(net,t),220,sx,sy);
+    ctx.fillStyle=c.ink;for(const [t,u] of data)ctx.fillRect(sx(t)-5,sy(u)-5,10,10);
+    drawMu();
+    $('mu').textContent=mu.toFixed(3);
+    $('miss').textContent=step?((mu-MU>=0?'+':'−')+Math.abs(mu-MU).toFixed(3)):'–';
+    $('status').textContent='step '+step.toLocaleString('en-GB')+' of '+MAX.toLocaleString('en-GB')+(step>=MAX?' · done':running?' · training':'');
+  }
+  function drawMu(){
+    const PL=40,PR=W-14,T=38,B=H2-28,M0=0,M1=12;
+    const sx=s=>PL+s/MAX*(PR-PL),sy=m=>B-(Math.max(M0,Math.min(M1,m))-M0)/(M1-M0)*(B-T);
+    ctx2.clearRect(0,0,W,H2);ctx2.font='13px "Inter Tight", system-ui, sans-serif';
+    ctx2.strokeStyle=c.ink;ctx2.lineWidth=3;ctx2.beginPath();ctx2.moveTo(0,1.5);ctx2.lineTo(W,1.5);ctx2.stroke();
+    ctx2.fillStyle=c['ink-soft'];ctx2.textAlign='left';ctx2.fillText('estimate of μ during training',PL,20);
+    ctx2.strokeStyle=c['ink-soft'];ctx2.lineWidth=1;ctx2.globalAlpha=.35;
+    for(const m of[0,4,8,12]){ctx2.beginPath();ctx2.moveTo(PL,sy(m));ctx2.lineTo(PR,sy(m));ctx2.stroke()}ctx2.globalAlpha=1;
+    ctx2.textAlign='right';ctx2.textBaseline='middle';for(const m of[0,4,8,12])ctx2.fillText(String(m),PL-8,sy(m));
+    ctx2.textAlign='center';ctx2.textBaseline='alphabetic';ctx2.fillText('training step',(PL+PR)/2,H2-6);
+    ctx2.strokeStyle=c.red;ctx2.lineWidth=2;ctx2.setLineDash([6,5]);ctx2.beginPath();ctx2.moveTo(PL,sy(MU));ctx2.lineTo(PR,sy(MU));ctx2.stroke();ctx2.setLineDash([]);
+    ctx2.strokeStyle=c.blue;ctx2.lineWidth=2.5;ctx2.beginPath();
+    hist.forEach(([s,m],j)=>j?ctx2.lineTo(sx(s),sy(m)):ctx2.moveTo(sx(s),sy(m)));ctx2.lineTo(sx(step),sy(mu));ctx2.stroke();
+  }
+
+  function frame(){
+    if(!running)return;
+    const t0=performance.now(),budget=reduce?40:13;
+    while(step<MAX&&performance.now()-t0<budget)trainOnce();
+    draw();
+    if(step>=MAX){setRun(false);return}
+    raf=requestAnimationFrame(frame);
+  }
+  const bT=$('b-train');
+  function setRun(on){running=on;bT.setAttribute('aria-pressed',on);bT.textContent=on?'pause':step>=MAX?'done':step>0?'resume':'train';
+    if(on)raf=requestAnimationFrame(frame);else{cancelAnimationFrame(raf);draw()}}
+  bT.addEventListener('click',()=>{if(step>=MAX)return;setRun(!running)});
+  const restart=()=>{const was=running;setRun(false);setup();draw();if(was)setRun(true);else bT.textContent='train'};
+  $('b-reset').addEventListener('click',()=>{setRun(false);setup();setRun(false)});
+  $('b-seed').addEventListener('click',()=>{dseed++;restart()});
+  function bind(id,fn,fmt){const el=$(id),o=$(id+'v');el.addEventListener('input',()=>{fn(+el.value);o.textContent=fmt(+el.value);restart()})}
+  bind('mu0',v=>mu0=v,v=>v.toFixed(1));bind('nd',v=>nd=v,v=>v);bind('nz',v=>nz=v,v=>NZL[v]);
+
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)setRun(false)});
+  const retheme=()=>{readColors();draw()};
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',retheme);
+  new MutationObserver(retheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{size();draw()},100)});
+  function init(){readColors();size();setup();draw()}
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(init);else init();
+})();
+</script>
+</body>
+</html>

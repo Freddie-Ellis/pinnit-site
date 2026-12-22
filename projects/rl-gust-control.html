@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RL gust control · pinnit lab</title>
+<meta name="description" content="Reinforcement learning gust control of a delta wing UAV from surface pressure taps: a CFD pipeline, sensor selection and a Soft Actor-Critic controller on a wind tunnel rig.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/lab.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<style>
+/* Page-specific: the hero's 3D wing, the pipeline strip and the design-version timeline. */
+/* the hero: a live 3D view of the CFD (assets/wing-viewer.js) on the right; the still render shows until it loads */
+.p-hero .bgfig,.p-hero .wing3d{left:auto;right:0;width:70%;object-fit:contain;object-position:100% 40%}
+.p-hero .wing3d{position:absolute;top:0;height:100%;z-index:0;cursor:grab;touch-action:pan-y;opacity:0;transition:opacity .6s}
+.p-hero .wing3d.live{opacity:1}
+.p-hero .wing3d.live ~ .bgfig{opacity:0}
+.p-hero .wing3d.dragging{cursor:grabbing}
+.p-hero .wrap{position:relative;z-index:1;pointer-events:none}
+.p-hero .wrap a,.p-hero .wrap button,.p-hero .wrap input,.p-hero .wrap label{pointer-events:auto}
+@media (max-width:760px){
+  .p-hero .bgfig,.p-hero .wing3d{width:100%;right:0;height:40svh;top:var(--nav-h);object-position:50% 50%}
+  .p-hero .wrap{padding-top:calc(var(--nav-h) + 40svh)}   /* the text starts under the 3D view */
+}
+.p-hero::after{background:linear-gradient(to top,var(--bg) 0%,rgba(8,9,11,.6) 26%,rgba(8,9,11,0) 50%),linear-gradient(to right,var(--bg) 0%,rgba(8,9,11,.4) 30%,rgba(8,9,11,0) 50%)}
+
+/* viewer controls: α slider, play, field toggle, and the two colour scales */
+.wing-ui{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 18px;align-items:center;max-width:620px;
+  font-family:var(--f-mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-2)}
+.wing-ui output{font-size:1.6rem;letter-spacing:-.02em;color:var(--fg);font-family:var(--f-display);font-weight:300;text-transform:none;min-width:3.2em}
+.wing-ui input[type=range]{width:100%;accent-color:var(--accent)}
+.wing-ui .row2{grid-column:1/-1;display:flex;gap:22px;flex-wrap:wrap;align-items:center}
+.wing-ui button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--fg);background:none;border:1px solid var(--line-2);padding:6px 12px;cursor:pointer}
+.wing-ui button:hover{border-color:var(--fg)}
+.wing-ui label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.wing-ui input[type=checkbox]{accent-color:var(--data)}
+.scale{display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:.04em}
+.scale i{display:block;width:84px;height:6px}
+.scale.cp i{background:linear-gradient(to right,#b40426,#f49a7b,#dddddd,#8db0fe,#3b4cc0)}
+.scale.u i{background:linear-gradient(to right,#e6f4ff,#5ab0ff,#1d4f8a)}
+.hint{grid-column:1/-1;margin:0;color:var(--fg-3);font-size:.66rem;letter-spacing:.06em;text-transform:none}
+@media (hover:none){.hint .mouse{display:none}}
+
+.pipe{list-style:none;margin:28px 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.pipe li{margin:0;padding:16px 18px 18px;background:var(--bg);min-width:0}
+.pipe b{display:block;font-family:var(--f-mono);font-size:.66rem;letter-spacing:.12em;color:var(--accent);font-weight:400;margin-bottom:6px}
+.pipe span{display:block;font-size:.9rem;color:var(--fg-2);line-height:1.45}
+.pipe li.planned{background:repeating-linear-gradient(135deg,var(--bg) 0 6px,var(--bg-2) 6px 7px)}
+.pipe li.planned b{color:var(--fg-3)}
+@media (max-width:640px){.pipe{grid-template-columns:minmax(0,1fr)}}
+
+.timeline{list-style:none;margin:28px 0;padding:0;border-left:1px solid var(--line-2)}
+.timeline li{position:relative;margin:0;padding:0 0 26px 26px}
+.timeline li::before{content:"";position:absolute;left:-5px;top:7px;width:9px;height:9px;border-radius:50%;background:var(--bg);border:1.5px solid var(--fg-3)}
+.timeline li.now::before{background:var(--accent);border-color:var(--accent)}
+.timeline small{display:block;font-family:var(--f-mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-3);margin-bottom:4px}
+.timeline strong{display:block;color:var(--fg);font-weight:500;margin-bottom:2px}
+.timeline span{color:var(--fg-2);font-size:.95rem}
+
+.fig video{width:100%;display:block}
+.apps{list-style:none;margin:24px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.apps li{background:var(--bg);padding:16px 18px 18px;margin:0}
+.apps b{display:block;font-weight:500;margin-bottom:4px}
+.apps span{font-size:.9rem;color:var(--fg-2);line-height:1.45}
+.apps.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:760px){.apps,.apps.two{grid-template-columns:minmax(0,1fr)}}
+/* tap map */
+.steps.compact.three{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:24px}
+@media (max-width:760px){.steps.compact.three{grid-template-columns:minmax(0,1fr)}}
+.steps .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.tapmap-wrap{position:relative}
+#tap-map{display:block;width:100%;height:min(46vw,420px);cursor:crosshair}
+@media (max-width:640px){#tap-map{height:150vw}}
+.tapmap-wrap .tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line-2);padding:8px 10px;font-size:.82rem;
+  color:var(--fg);transform:translate(-50%,calc(-100% - 14px));opacity:0;transition:opacity .12s;white-space:nowrap}
+.tapmap-wrap .tip small{display:block;font-family:var(--f-mono);font-size:.64rem;letter-spacing:.08em;color:var(--fg-3);margin-bottom:2px}
+.tap-ui{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:14px;align-items:center;margin-top:14px;
+  font-family:var(--f-mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-2)}
+.tap-ui input{width:100%;accent-color:var(--accent)}
+.tap-ui button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--fg);background:none;border:1px solid var(--line-2);padding:6px 12px;cursor:pointer}
+.tap-ui .ro b{font-family:var(--f-display);font-weight:300;font-size:1.4rem;letter-spacing:-.02em;color:var(--fg)}
+.tap-ro{display:flex;gap:26px;flex-wrap:wrap;margin:14px 0 6px;font-family:var(--f-mono);font-size:.7rem;letter-spacing:.08em;color:var(--fg-3);text-transform:uppercase}
+.tap-ro span + span{text-transform:none}
+.tap-ro b{font-weight:500;color:var(--fg);font-variant-numeric:tabular-nums;margin-left:6px}
+#tap-curve,#tap-obs{display:block;width:100%;height:auto}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.pair .fig{margin:0}
+.pair img{aspect-ratio:4/3;object-fit:cover}
+@media (max-width:640px){.pair{grid-template-columns:minmax(0,1fr)}}
+.tunnel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.tunnel .fig{margin:0}
+@media (max-width:640px){.tunnel{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+
+<header class="site-nav over-hero">
+  <a class="brand" href="../index.html" aria-label="pinnit"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="16" r="6" fill="var(--accent)"/><circle cx="18.5" cy="32" r="5" fill="currentColor"/><circle cx="28.5" cy="16" r="4.1" fill="currentColor"/><circle cx="37.5" cy="32" r="3.3" fill="currentColor"/><circle cx="45" cy="16" r="2.5" fill="currentColor"/></svg><span class="wm" aria-hidden="true">p<span class="tt">ı</span>nn<span class="tt">ı</span>t</span></a>
+  <nav aria-label="Main">
+    <a href="../index.html#projects" aria-current="page">Projects</a>
+    <a href="../tutorials/index.html" class="optional">Tutorials</a>
+    <a href="../index.html#about">About</a>
+  </nav>
+</header>
+
+<main>
+  <section class="p-hero dark">
+    <canvas class="wing3d" data-wing data-alpha="#wing-alpha" data-readout="#wing-ro" data-play="#wing-play" data-field="#wing-field" data-taps="#wing-taps"
+            aria-label="3D view of the UAV from RANS CFD: wall pressure coefficient and velocity on two crossflow planes. Drag to rotate."></canvas>
+    <img class="bgfig" src="../assets/media/rlgc-wing-a15.jpg" alt="">
+    <span class="figcap">RANS (simpleFoam, k-ω SST), undeflected, zero sideslip: 26 solves from α = 0° to 25°. Wall C<sub>p</sub> on the wing; |U| on the planes x = 344 mm and x = 551 mm, shown only where the flow is at least 3 m/s slower than the free stream.</span>
+    <div class="wrap">
+      <span class="eyebrow">Project P/03 · Learning for control</span>
+      <h1>RL gust<br>control</h1>
+      <p class="sub">Reinforcement learning control of a delta wing UAV in large gusts, using surface pressure taps.</p>
+      <div class="wing-ui">
+        <span style="text-transform:none">α</span>
+        <input type="range" id="wing-alpha" min="0" max="25" step="0.1" value="15" aria-label="Angle of attack, degrees">
+        <output id="wing-ro">15.0°</output>
+        <div class="row2">
+          <button type="button" id="wing-play" aria-pressed="true">Pause</button>
+          <label><input type="checkbox" id="wing-field" checked> Field |U|</label>
+          <label><input type="checkbox" id="wing-taps"> Taps</label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="story dark" aria-label="The wing, step by step">
+    <div class="stage">
+      <canvas data-wing data-story aria-label="3D view of the UAV from RANS CFD, changing with each step. Drag to rotate."></canvas>
+      <div class="stage-ro"><span>α <b id="st-alpha">5.0°</b></span><span>Taps <b id="st-taps">0</b></span></div>
+    </div>
+    <div class="steps-col">
+      <div class="step" data-view="-2.35,0.42,1.5" data-alpha="5" data-field="0" data-taps="0"><div>
+        <span class="eyebrow">01 · The model</span>
+        <h3>A tailless delta wing</h3>
+        <p>650 mm span, 12 control surfaces. Surface colour is the pressure coefficient from RANS (k-ω SST).</p>
+      </div></div>
+      <div class="step" data-view="-2.75,0.62,1.4" data-alpha="0-25" data-field="0" data-taps="0"><div>
+        <span class="eyebrow">02 · Angle of attack</span>
+        <h3>Angle of attack, 0° to 25°</h3>
+        <p>With increasing α, leading edge vortices form over the wing; the suction beneath them appears as the band along each edge.</p>
+        <span class="scrub"><i></i></span>
+      </div></div>
+      <div class="step" data-view="0.5,0.34,1.5" data-alpha="20" data-field="1" data-taps="0"><div>
+        <span class="eyebrow">03 · The flow</span>
+        <h3>Vortex cores</h3>
+        <p>|U| on two crossflow planes, shown where it is at least 3 m/s below the free stream. The low velocity regions above the wing are the vortex cores.</p>
+      </div></div>
+      <div class="step" data-view="0.001,1.42,1.45" data-alpha="15" data-field="0" data-taps="18"><div>
+        <span class="eyebrow">04 · Sensors</span>
+        <h3><i class="dot" style="background:#e2501f"></i>18 actuator observable taps</h3>
+        <p>Placed so that each control surface's deflection is observable in the surface pressure.</p>
+      </div></div>
+      <div class="step" data-view="0.001,1.42,1.45" data-alpha="15" data-field="0" data-taps="32"><div>
+        <span class="eyebrow">04 · Sensors</span>
+        <h3><i class="dot" style="background:#1f6fd1"></i>14 along the vortex path</h3>
+        <p>Added because greedy selection alone undersampled the leading edge vortices.</p>
+      </div></div>
+      <div class="step" data-view="0.001,1.42,1.45" data-alpha="15" data-field="0" data-taps="48"><div>
+        <span class="eyebrow">04 · Sensors</span>
+        <h3><i class="dot" style="background:#1b8a5a"></i>16 by greedy selection</h3>
+        <p>Each maximises the explained variance of the remaining loads. 48 in total, on the upper and lower surfaces.</p>
+      </div></div>
+      <div class="step" data-view="-2.2,0.5,1.7" data-alpha="15" data-field="1" data-taps="48"><div>
+        <span class="eyebrow">05 · Control</span>
+        <h3>Closed loop control</h3>
+        <p>A Soft Actor Critic policy maps the 48 tap pressures to the 12 surface commands at 100 Hz to track a load target.</p>
+      </div></div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <dl class="specs">
+      <div><dt>Status</dt><dd><span class="tag live">Active</span></dd></div>
+      <div><dt>Type</dt><dd>MEng group design project, Southampton</dd></div>
+      <div><dt>Sensors</dt><dd>48 surface pressure taps</dd></div>
+      <div><dt>Actuators</dt><dd>12 control surfaces</dd></div>
+      <div><dt>Stack</dt><dd>PyTorch · Rust · Polars · OpenFOAM · Qt</dd></div>
+      <div><dt>Code</dt><dd><a href="https://github.com/Freddie-Ellis/RLGustControl">GitHub ↗</a></dd></div>
+      <div><dt>Team</dt><dd><a href="#team">Six students</a></dd></div>
+      <div><dt>Supervisor</dt><dd>Prof. Bharath Ganapathisubramani</dd></div>
+    </dl>
+
+    <section class="p-sec">
+      <header><span class="eyebrow">01</span><h2>Overview</h2></header>
+      <div>
+        <p class="lead">Detect a gust from surface pressure, estimate the loads, and move the control surfaces to hold a target, such as zero pitching moment.</p>
+        <p class="lead">A group design project by six students, credited <a href="#team">below</a>.</p>
+        <div class="stats">
+          <div><b>48</b><span>pressure taps</span></div>
+          <div><b>12</b><span>control surfaces</span></div>
+          <div><b>389</b><span>RANS solves (batches 1–2)</span></div>
+          <div><b>100 Hz</b><span>control rate on the rig</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="p-sec">
+      <header><span class="eyebrow">02</span><h2>In the tunnel</h2></header>
+      <div class="tunnel">
+        <figure class="fig">
+          <div class="frame"><video src="../assets/media/rlgc-tunnel-aoa.mp4" poster="../assets/media/rlgc-tunnel-aoa.jpg" autoplay muted loop playsinline preload="metadata"
+            aria-label="The model on its rig in the wind tunnel, with wool tufts on the upper surface, as the angle of attack changes"></video></div>
+          <figcaption>Angle of attack varied on the rig, tufts on the upper surface. Sped up 6×.</figcaption>
+        </figure>
+        <figure class="fig">
+          <div class="frame"><video src="../assets/media/rlgc-tunnel-actuation.mp4" poster="../assets/media/rlgc-tunnel-actuation.jpg" autoplay muted loop playsinline preload="metadata"
+            aria-label="The model in the wind tunnel with its control surfaces deflecting"></video></div>
+          <figcaption>Control surfaces actuated with the wind on. Sped up 2×.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="p-sec">
+      <header><span class="eyebrow">03</span><h2>CFD pipeline</h2></header>
+      <div>
+        <ol class="pipe" style="margin-top:0">
+          <li><b>01 GEOMETRY</b><span>One STL per body</span></li>
+          <li><b>02 DEFLECT</b><span>Move surfaces, merge one skin</span></li>
+          <li><b>03 MESH</b><span>snappyHexMesh</span></li>
+          <li><b>04 SOLVE</b><span>simpleFoam, k-ω SST</span></li>
+          <li><b>05 POST</b><span>Loads, C<sub>p</sub>, convergence</span></li>
+          <li class="planned"><b>06 PLANNED</b><span>Dataset → surrogate</span></li>
+        </ol>
+        <p style="margin:12px 0 0;color:var(--fg-2);font-size:.95rem">CFD by Freddie Ellis and Isaac Emery.</p>
+        <figure class="fig">
+          <div class="frame"><video src="../assets/media/rlgc-sweep-top.mp4" poster="../assets/media/rlgc-sweep-top.jpg" autoplay muted loop playsinline preload="metadata"
+            aria-label="Upper surface pressure coefficient on the UAV as the angle of attack sweeps from 0 to 25 degrees and back"></video></div>
+          <figcaption>Upper surface, α swept 0° to 25° and back. The red bands are the suction under the leading edge vortices, growing with α. Wall C<sub>p</sub> −3 (red) to 1 (blue).</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="p-sec">
+      <header><span class="eyebrow">04</span><h2>Choosing the taps</h2></header>
+      <div>
+        <p class="lead">48 taps, in mirrored pairs, chosen from the CFD and then moved where needed to clear the control surfaces and the structure.</p>
+        <ol class="steps compact three">
+          <li><b><i class="dot" style="background:#e2501f"></i>18 TAPS</b><strong>Actuator observable</strong><span>So every surface's deflection shows in the taps.</span></li>
+          <li><b><i class="dot" style="background:#1f6fd1"></i>14 TAPS</b><strong>Along the vortex</strong><span>A greedy pick alone missed the leading edge vortices.</span></li>
+          <li><b><i class="dot" style="background:#1b8a5a"></i>16 TAPS</b><strong>Greedy</strong><span>Each pick explains most of the load still unexplained.</span></li>
+        </ol>
+        <figure class="fig tapfig">
+          <div class="tapmap-wrap"><canvas id="tap-map" aria-label="Planform of the UAV with the 48 pressure taps on the upper and lower skin, coloured by the rule that placed them"></canvas><div class="tip" id="tap-tip" role="status"></div></div>
+          <div class="tap-ui">
+            <button type="button" id="tap-play" aria-pressed="false" hidden>Play</button>
+            <label for="tap-n">Taps in</label>
+            <input type="range" id="tap-n" min="1" max="48" step="1" value="48">
+            <span class="ro"><b id="tap-ro-n">48</b> / 48</span>
+          </div>
+          <div class="tap-ro">
+            <span>Left unexplained</span>
+            <span>C<sub>L</sub> <b id="tap-ro-C_L">–</b></span><span>C<sub>m</sub> <b id="tap-ro-C_m">–</b></span><span>C<sub>l</sub> <b id="tap-ro-C_l">–</b></span>
+          </div>
+          <svg id="tap-curve" role="img" aria-label="Fraction of the variance of lift, pitching moment and rolling moment left unexplained as the 48 taps are added, log scale"></svg>
+          <figcaption>Taps added in the order the confirmed layout was scored. The curve is the fraction of each load's variance the taps leave unexplained, fitted on all 153 CFD runs with the deflections known. Cross validated (5 fold) with all 48 in, the RMS error is 0.096 of the spread for C<sub>L</sub>, 0.31 for C<sub>m</sub> and 0.25 for C<sub>l</sub>. Hover a tap for its number on the model.</figcaption>
+        </figure>
+        <figure class="fig">
+          <svg id="tap-obs" role="img" aria-label="Cross validated R squared of each control surface's deflection estimated from all 48 taps"></svg>
+          <figcaption>How well the 48 taps alone give each surface's deflection (cross validated R², with sensor noise). The splitter flaps show clearly; the leading edge and inboard flaps barely do.</figcaption>
+        </figure>
+        <div class="pair">
+          <figure class="fig"><div class="frame"><img src="../assets/media/rlgc-build-taps.jpg" alt="The tunnel model open on a bench, with the pressure tubing from every tap routed along the fuselage" loading="lazy"></div>
+            <figcaption>The model during the build: a steel tube flush with the skin at each tap, silicone hose to the transducers.</figcaption></figure>
+          <figure class="fig"><div class="frame"><img src="../assets/media/rlgc-cad-render.jpg" alt="CAD render of the delta wing UAV on its pitch rig, with the control surfaces in red" loading="lazy"></div>
+            <figcaption>The model on its rig (CAD render). Control surfaces in red.</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="p-sec">
+      <header><span class="eyebrow">05</span><h2>The controller</h2></header>
+      <div>
+        <ul class="mini">
+          <li><strong>Algorithm</strong><span class="v">SAC</span><span>Off policy, so it can learn from slightly stale weights on the rig</span></li>
+          <li><strong>Actor sees</strong><span class="v">63</span><span>Target, 48 taps, 12 commands: only what a flying wing has</span></li>
+          <li><strong>Critic also sees</strong><span class="v">3</span><span>Measured C<sub>L</sub>, C<sub>m</sub>, C<sub>l</sub>, during training only</span></li>
+          <li><strong>Safety trip</strong><span class="v">0.06</span><span>|C<sub>m</sub>| limit on the rig</span></li>
+        </ul>
+        <details class="more-data" style="margin-top:18px">
+          <summary>How the design changed</summary>
+          <ol class="timeline">
+            <li><small>9 Oct</small><strong>Raw pressure SAC</strong><span>2D wing, 20 taps, one flap, hold C<sub>m</sub> = 0. Moved to the 3D delta wing the same day.</span></li>
+            <li><small>11 Oct</small><strong>LSTM dropped</strong><span>Memory from a short window of past frames instead.</span></li>
+            <li><small>5 Nov</small><strong>First autoencoder</strong><span>One encoder over the whole observation, 8 value latent.</span></li>
+            <li><small>10 Nov</small><strong>Sparse tap latent</strong><span>Autoencoder over all taps, plus a small network that estimates its latent from about 10.</span></li>
+            <li><small>25 Nov</small><strong>Target conditioned</strong><span>The policy is told which loads to hold; back to raw taps in the live loop.</span></li>
+            <li class="now"><small>7 Dec</small><strong>Real rig</strong><span>Wired to the tunnel's I/O, confirmed taps.</span></li>
+          </ol>
+        </details>
+        <p style="margin:12px 0 0;color:var(--fg-2);font-size:.95rem">Planned: the sparse tap latent in the live loop.</p>
+      </div>
+    </section>
+
+    <section class="p-sec">
+      <header><span class="eyebrow">06</span><h2>The software</h2></header>
+      <div>
+        <p class="lead">One Qt app runs the tunnel, the training sessions and the analysis. It only displays; the logic lives in the library.</p>
+        <ul class="apps">
+          <li><b>Wind tunnel</b><span>Run matrix, live α, forces, commands and a pressure map of both skins</span></li>
+          <li><b>Session</b><span>Live actor and learner health; the last episode replayed on a 3D wing</span></li>
+          <li><b>Run check</b><span>Pass or retake a run straight after it; every tap against time</span></li>
+          <li><b>Analysis</b><span>Overlay runs as lines, contours or on the planform, with 3D replay</span></li>
+          <li><b>CFD</b><span>Slide cut planes through any case; sweep one surface at a time</span></li>
+          <li><b>Compare and data</b><span>Training histories side by side; any dataset as a filterable table</span></li>
+        </ul>
+        <figure class="fig wide">
+          <div class="frame"><video src="../assets/media/rlgc-gui-replay.mp4" poster="../assets/media/rlgc-gui-replay.jpg" autoplay muted loop playsinline preload="metadata"
+               aria-label="Analysis tab replaying tunnel run D5: the 3D wing moves through Latin hypercube surface settings at alpha 16 degrees while the pressure tap map and the force and moment traces follow"></video></div>
+          <figcaption>Analysis tab, 3D replay of tunnel run D5 at 4× speed: 40 Latin hypercube surface settings at α = 16°, 10 m/s. The tap pressure map and the force (C<sub>L</sub>, C<sub>D</sub>) and moment (C<sub>m</sub>, C<sub>l</sub>, C<sub>n</sub>) traces follow the replay.</figcaption>
+        </figure>
+        <div class="tunnel" style="margin-top:20px">
+          <figure class="fig"><div class="frame"><img src="../assets/media/rlgc-gui-tunnel.jpg" alt="Wind Tunnel tab with the day's run plan, run controls, the live plot stack, the actuator view and the tap map of both skins" loading="lazy"></div>
+            <figcaption>Wind Tunnel tab with the 08-12-2026 run plan loaded.</figcaption></figure>
+          <figure class="fig"><div class="frame"><img src="../assets/media/rlgc-gui-cfd.jpg" alt="CFD tab: the α = 15° RANS case with a crossflow slice of velocity magnitude at x = 655 mm showing the two leading edge vortex cores" loading="lazy"></div>
+            <figcaption>CFD tab: |U| on a crossflow slice at x = 655 mm, α = 15°.</figcaption></figure>
+        </div>
+        <figure class="fig wide" style="margin-top:20px">
+          <div class="frame"><img src="../assets/media/rlgc-gui-analysis.jpg" alt="Analysis tab with the tunnel polars at 10 m/s: lift against alpha, drag polar, lift to drag ratio against alpha, and drag against lift squared" loading="lazy"></div>
+          <figcaption>Analysis tab: tunnel polars at 10 m/s, surfaces neutral.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="p-sec" id="team">
+      <header><span class="eyebrow">07</span><h2>Team</h2></header>
+      <div>
+        <p class="lead">Supervised by Prof. Bharath Ganapathisubramani.</p>
+        <ul class="apps two">
+          <li><b>Mechanical design</b><span>Benjamin Woodward, Oliver Campbell</span></li>
+          <li><b>Electrical design</b><span>Daniel Bassett, Oliver Campbell</span></li>
+          <li><b>Software and ML</b><span>Freddie Ellis, Isaac Emery</span></li>
+          <li><b>Aero design</b><span>Isaac Emery, Alejandra Branley</span></li>
+        </ul>
+      </div>
+    </section>
+
+
+    <a class="p-next" href="neurolume.html">
+      <div><small>Next project · P/02</small><strong>Neurolume</strong></div>
+      <span aria-hidden="true">→</span>
+    </a>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>pinnit lab · 2026</span>
+    <a href="../index.html#projects">All projects</a>
+    <a href="#">Back to top ↑</a>
+  </div>
+</footer>
+
+<script src="../assets/lab.js"></script>
+<script src="../assets/data/rlgc-wing.js"></script>
+<script src="../assets/wing-viewer.js"></script>
+<script src="../assets/wing-story.js"></script>
+<script src="../assets/tap-map.js"></script>
+</body>
+</html>

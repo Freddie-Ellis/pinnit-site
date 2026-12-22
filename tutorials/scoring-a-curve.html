@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>scoring a curve · pinnit tutorials</title>
+<meta name="description" content="Tutorial 1: what a physics residual is, and how an equation can score any curve you give it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#ECEBE6; --paper-2:#E1DFD8; --ink:#151515; --ink-soft:#57554F;
+  --red:#D2261C; --yellow:#F2B705; --blue:#1E4FA0; --on-block:#F4F3EF;
+  --f-display:"Jost","Futura","Century Gothic","Avenir Next",system-ui,sans-serif;
+  --f-body:"Source Serif 4","Iowan Old Style","Charter",Georgia,serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme:light;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#151517; --paper-2:#1E1E21; --ink:#ECEBE6; --ink-soft:#A9A79F;
+    --red:#E8483D; --yellow:#F5C22B; --blue:#4C80DA; --on-block:#F4F3EF;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#151517; --paper-2:#1E1E21; --ink:#ECEBE6; --ink-soft:#A9A79F;
+  --red:#E8483D; --yellow:#F5C22B; --blue:#4C80DA; --on-block:#F4F3EF;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:19px;line-height:1.65;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--red)}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);text-transform:lowercase;letter-spacing:-.02em;text-wrap:balance}
+
+.top .wrap{display:flex;align-items:baseline;justify-content:space-between;gap:20px;padding-block:22px;flex-wrap:wrap;border-bottom:1px solid rgba(236,238,241,.14)}
+.mark{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--f-display);font-weight:600;font-size:1.4rem}
+.mark i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--red)}
+.back{font-family:var(--f-display);font-size:1rem;text-decoration:none}
+.back:hover{text-decoration:underline;text-decoration-color:var(--red)}
+
+.head .wrap{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:48px;padding-block:64px 48px;align-items:end;border-bottom:1px solid rgba(236,238,241,.14)}
+.head h1{font-weight:500;font-size:clamp(3rem,8vw,7rem);line-height:.88;margin:0}
+.head h1{position:relative;z-index:0}
+.head h1 span{display:inline-block;position:relative;color:#151515;padding:0 .1em}
+.head h1 span::before{content:"";position:absolute;left:0;right:0;top:-.06em;bottom:-.08em;background:var(--yellow);z-index:-1}
+.sub{position:relative;z-index:1;font-size:1.25rem;line-height:1.45;margin:24px 0 0;max-width:28em}
+.meta{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-family:var(--f-display);font-size:1rem}
+.meta dt{color:var(--ink-soft);text-transform:lowercase}
+.meta dd{margin:0}
+.part{display:inline-block;background:var(--blue);color:var(--on-block);padding:0 8px;font-family:var(--f-display)}
+
+article .wrap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:48px;padding-block:56px 80px}
+.toc{position:sticky;top:24px;align-self:start;font-family:var(--f-display);font-size:.98rem}
+.toc ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.toc a{text-decoration:none;color:var(--ink-soft)}
+.toc a:hover{color:var(--ink)}
+.body{max-width:38em;min-width:0}
+.body h2{font-weight:600;font-size:2rem;line-height:1.05;margin:56px 0 16px}
+.body h2:first-child{margin-top:0}
+.body p{margin:0 0 18px}
+.body ul{margin:0 0 18px;padding-left:1.2em}
+.body li{margin-bottom:8px}
+.eq{font-family:var(--f-mono);font-size:.92rem;background:var(--paper-2);padding:16px 18px;margin:8px 0 22px;overflow-x:auto;white-space:pre;line-height:1.7}
+code{font-family:var(--f-mono);font-size:.88em;background:var(--paper-2);padding:1px 5px}
+.aside{border-left:6px solid var(--yellow);padding:4px 0 4px 18px;margin:0 0 22px}
+.aside p:last-child{margin-bottom:0}
+
+figure{margin:28px 0 30px}
+.plot{border:1px solid rgba(236,238,241,.14);background:var(--paper);position:relative}
+.plot canvas{display:block;width:100%;touch-action:none;cursor:grab}
+.plot canvas.dragging{cursor:grabbing}
+.controls{display:flex;flex-wrap:wrap;border:1px solid rgba(236,238,241,.14);border-top:0}
+.controls button{flex:1 1 0;min-width:120px;font-family:var(--f-display);font-size:1rem;padding:9px 8px;background:var(--paper);color:var(--ink);border:0;border-right:1px solid rgba(236,238,241,.14);cursor:pointer;text-transform:lowercase}
+.controls button:last-child{border-right:0}
+.controls button:hover{background:var(--paper-2)}
+.controls button[aria-pressed="true"]{background:var(--blue);color:var(--on-block)}
+.panel{border:1px solid rgba(236,238,241,.14);border-top:0;padding:14px 18px;display:flex;flex-direction:column;gap:12px;font-family:var(--f-display);font-size:1rem}
+.range{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.range label{min-width:9em}
+.range input{flex:1;min-width:140px;accent-color:var(--blue)}
+.range output{font-variant-numeric:tabular-nums;min-width:3.5em;text-align:right;font-weight:600}
+.read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid rgba(236,238,241,.14);border-top:0}
+.read div{padding:12px 16px;border-right:1px solid rgba(236,238,241,.14);font-family:var(--f-display);min-width:0}
+.read div:last-child{border-right:0}
+.read span{display:block;font-size:.85rem;color:var(--ink-soft);text-transform:lowercase}
+.read b{display:block;font-weight:600;font-size:1.35rem;font-variant-numeric:tabular-nums}
+.read .total{background:var(--yellow);color:#151515}
+.read .total span{color:#151515;opacity:.75}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-family:var(--f-display);font-size:.9rem;color:var(--ink-soft);margin-top:10px}
+.key span::before{content:"";display:inline-block;width:16px;height:4px;margin-right:7px;vertical-align:4px;background:var(--ink-soft)}
+.key .k-u::before{background:var(--blue)}
+.key .k-r::before{background:var(--red)}
+.key .k-y::before{background:var(--yellow)}
+.key .k-x::before{background:none;height:0;border-top:2px dashed var(--ink)}
+.key .k-m::before{width:10px;height:10px;vertical-align:0;background:var(--ink)}
+figcaption{font-size:.9rem;line-height:1.45;color:var(--ink-soft);margin-top:12px;font-style:italic}
+
+.next-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;border:1px solid rgba(236,238,241,.14);padding:22px 24px;text-decoration:none;margin-top:8px}
+.next-card:hover{background:var(--paper-2)}
+.next-card small{display:block;font-family:var(--f-display);color:var(--ink-soft);font-size:.95rem}
+.next-card strong{display:block;font-family:var(--f-display);font-weight:500;font-size:1.8rem;line-height:1.05;text-transform:lowercase}
+.next-card i{width:28px;height:28px;background:var(--red);border-radius:50%}
+
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:22px;border-top:1px solid rgba(236,238,241,.14);font-family:var(--f-display);font-size:.95rem;color:var(--ink-soft);text-transform:lowercase}
+
+@media (max-width:860px){
+  .head .wrap,article .wrap{grid-template-columns:minmax(0,1fr);gap:28px}
+  .toc{position:static}
+  .toc ol{flex-direction:row;flex-wrap:wrap;gap:6px 18px}
+}
+@media (max-width:560px){
+  body{font-size:17px}
+  .read{grid-template-columns:minmax(0,1fr)}
+  .read div{border-right:0;border-bottom:1px solid rgba(236,238,241,.14)}
+  .read div:last-child{border-bottom:0}
+  .controls button{min-width:50%;border-bottom:1px solid rgba(236,238,241,.14)}
+  .range{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}
+  .range label{grid-column:1/-1;min-width:0}
+  .range input{min-width:0}
+}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+</style>
+<link rel="stylesheet" href="../assets/lab.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body class="legacy">
+
+<header class="site-nav">
+  <a class="brand" href="../index.html" aria-label="pinnit"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="16" r="6" fill="var(--accent)"/><circle cx="18.5" cy="32" r="5" fill="currentColor"/><circle cx="28.5" cy="16" r="4.1" fill="currentColor"/><circle cx="37.5" cy="32" r="3.3" fill="currentColor"/><circle cx="45" cy="16" r="2.5" fill="currentColor"/></svg><span class="wm" aria-hidden="true">p<span class="tt">ı</span>nn<span class="tt">ı</span>t</span></a>
+  <nav aria-label="Main">
+    <a href="../index.html#projects">Projects</a>
+    <a href="../tutorials/index.html" class="optional" aria-current="page">Tutorials</a>
+    <a href="../index.html#about">About</a>
+  </nav>
+</header>
+
+<section class="head">
+  <div class="wrap">
+    <div>
+      <h1>scoring a <span>curve</span></h1>
+      <p class="sub">An equation can grade any curve you hand it. That grade, the residual, is the idea that physics informed machine learning is built on.</p>
+    </div>
+    <dl class="meta">
+      <dt>tutorial</dt><dd><span class="part">1 of 3</span></dd>
+      <dt>time</dt><dd>about 10 minutes</dd>
+      <dt>needs</dt><dd>knowing what a gradient (slope) is</dd>
+      <dt>by</dt><dd>Freddie Ellis</dd>
+    </dl>
+  </div>
+</section>
+
+<article>
+  <div class="wrap">
+    <nav class="toc" aria-label="Sections">
+      <ol>
+        <li><a href="#idea">the idea</a></li>
+        <li><a href="#equation">one equation</a></li>
+        <li><a href="#try">try it</a></li>
+        <li><a href="#start">the missing piece</a></li>
+        <li><a href="#fit">letting the computer do it</a></li>
+        <li><a href="#leaves-out">what this leaves out</a></li>
+        <li><a href="#next">next</a></li>
+      </ol>
+    </nav>
+
+    <div class="body">
+      <h2 id="idea">the idea</h2>
+      <p>Most machine learning learns from examples alone. Show a model enough measurements and it learns to reproduce them. That works well when measurements are plentiful. In physics they often aren't: a wind tunnel might have a dozen pressure taps, and you want the flow everywhere.</p>
+      <p>What physics does have is equations. We usually know the rules a system obeys, even if we can't solve them for the case in front of us. Physics informed machine learning uses those rules as a second source of information, next to the data.</p>
+      <p>To do that, a computer needs a way to ask "how well does this guess obey the equation?" and get a number back. This tutorial is about that number.</p>
+
+      <h2 id="equation">one equation</h2>
+      <p>Take something that decays: a cooling cup of tea, a draining tank, a radioactive sample. In each case the rate of change is proportional to how much is left:</p>
+      <div class="eq">du/dt = −k·u</div>
+      <p>Here <i>u</i> is the quantity, <i>t</i> is time and <i>k</i> sets how fast it decays. Move everything to one side and you get something that should be zero:</p>
+      <div class="eq">r(t) = du/dt + k·u        (should be 0 everywhere)</div>
+      <p>This <i>r</i> is the <b>residual</b>. Give it any curve and it tells you, at every moment, how badly that curve breaks the rule. Where the curve falls too slowly for its height, <i>r</i> is positive. Where it falls too fast, <i>r</i> is negative. A curve that obeys the equation has <i>r</i> = 0 at every point.</p>
+      <p>To turn that into a single score, square the residual (so positive and negative misses both count) and average it over the time window. Call this the physics loss.</p>
+
+      <h2 id="try">try it</h2>
+      <p>The blue curve below is a guess at <i>u</i>(<i>t</i>). Drag the square handles to reshape it. The red area underneath is the residual of your curve, worked out live. Try to make the red area disappear.</p>
+
+      <figure>
+        <div class="plot"><canvas id="cv" tabindex="0" aria-label="Interactive plot. A curve with seven draggable handles, and its residual below. Use left and right arrow keys to pick a handle and up and down to move it."></canvas></div>
+        <div class="controls">
+          <button type="button" id="b-reset">reset curve</button>
+          <button type="button" id="b-zero">flatten to zero</button>
+          <button type="button" id="b-fit" aria-pressed="false">fit it for me</button>
+          <button type="button" id="b-true" aria-pressed="false">show exact answer</button>
+        </div>
+        <div class="panel">
+          <div class="range"><label for="k">decay rate k</label><input type="range" id="k" min="0.5" max="5" step="0.1" value="3"><output id="kv" for="k">3.0</output></div>
+        </div>
+        <div class="read" aria-live="polite">
+          <div><span>physics loss · mean r²</span><b id="lp">–</b></div>
+          <div><span>start loss · (u(0) − 1)²</span><b id="ls">–</b></div>
+          <div class="total"><span>total loss</span><b id="lt">–</b></div>
+        </div>
+        <div class="key"><span class="k-u">your curve u(t)</span><span class="k-r">residual r(t)</span><span class="k-x">exact solution</span></div>
+        <figcaption>Figure 1. The curve is a smooth spline through seven handles. Its slope is computed exactly from the spline, and the residual and losses are recomputed every time you move a handle. Keyboard: focus the plot, use ← → to choose a handle and ↑ ↓ to move it.</figcaption>
+      </figure>
+
+      <p>A few things worth noticing as you play:</p>
+      <ul>
+        <li>Where your curve is flat but above zero, the residual is large and positive: the equation says it should be falling there.</li>
+        <li>A straight line can't score well. The rule needs the slope to shrink as <i>u</i> shrinks, which is what makes the curve bend.</li>
+        <li>Change <i>k</i> and the same curve suddenly scores badly. The residual depends on the physics, not just the shape.</li>
+      </ul>
+
+      <h2 id="start">the missing piece</h2>
+      <p>Now press <b>flatten to zero</b>. The physics loss drops to exactly zero. A curve that sits at zero forever does obey the rule: nothing left, so nothing decays.</p>
+      <p>This is an important lesson. An equation like this one has a whole family of solutions. Every curve <i>u</i> = <i>C</i>·e<sup>−kt</sup> scores zero, for any starting value <i>C</i>. The equation describes how things change. It doesn't say where they start.</p>
+      <p>To pin down one answer you need extra information. Here that is the starting value, <i>u</i>(0) = 1, scored by the second number, the start loss. In real problems the extra information is boundary conditions, initial conditions, or measurements. Physics alone rarely picks out a single answer. Physics plus a little data usually does.</p>
+      <div class="aside"><p>The total loss is just the two added together. Getting it to zero means the curve obeys the rule <i>and</i> starts in the right place. That combination is exactly what a physics informed network is trained to minimise.</p></div>
+
+      <h2 id="fit">letting the computer do it</h2>
+      <p>Dragging handles by hand is slow. Press <b>fit it for me</b> and the page does what you were doing, automatically. Each step it works out which way to nudge every handle to lower the total loss, then nudges them a little. This is gradient descent, the same procedure used to train neural networks.</p>
+      <p>Watch the red area shrink and the curve settle onto the dashed exact answer. It won't match perfectly, because seven handles can't make every possible shape. Swap the handles for a neural network with thousands of adjustable numbers, and you have a physics informed neural network, or PINN.</p>
+
+      <h2 id="leaves-out">what this leaves out</h2>
+      <ul>
+        <li><b>We knew the answer.</b> This equation has a textbook solution, e<sup>−kt</sup>. Nobody needs machine learning for it. It's here because you can check every number yourself. PINNs earn their keep on equations without neat solutions, like the Navier–Stokes equations for fluid flow.</li>
+        <li><b>The curve is a spline, not a network.</b> Seven handles is a tiny, easy to picture model. The idea carries over exactly, but networks bring their own quirks, which the next tutorial shows.</li>
+        <li><b>The residual is checked at sample points.</b> The page measures <i>r</i> at 120 evenly spaced times and averages. Real PINNs do the same thing with "collocation points", and where you put them matters.</li>
+      </ul>
+
+      <h2 id="next">next</h2>
+      <p>In the next tutorial a real (small) neural network is trained live in your browser on a bouncing spring. You'll see it fail on data alone, then succeed once it's scored against the equation too.</p>
+      <a class="next-card" href="a-first-pinn.html"><span><small>tutorial 2</small><strong>a first pinn →</strong></span><i aria-hidden="true"></i></a>
+    </div>
+  </div>
+</article>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>pinnit lab · 2026</span>
+    <a href="index.html">All tutorials</a>
+    <a href="#">Back to top ↑</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const N=7, X=Array.from({length:N},(_,i)=>i/(N-1)), h=1/(N-1), NS=120;
+  const INIT=[0.95,0.9,0.75,0.6,0.42,0.3,0.25];
+  let y=INIT.slice(), k=3, showTrue=false, fitting=false, sel=-1, focusIdx=0, drag=-1;
+  const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+  const out={lp:document.getElementById('lp'),ls:document.getElementById('ls'),lt:document.getElementById('lt')};
+  const bFit=document.getElementById('b-fit'), bTrue=document.getElementById('b-true');
+  const kIn=document.getElementById('k'), kOut=document.getElementById('kv');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let col={}, W=0, Hh=0, dpr=1;
+
+  // natural cubic spline through (X, y): second derivatives M via Thomas algorithm
+  function spline(yv){
+    // M_{i-1} + 4M_i + M_{i+1} = 6(y_{i+1} − 2y_i + y_{i-1})/h², with M_0 = M_n = 0
+    const n=N-1, M=new Float64Array(N), c=new Float64Array(N), d=new Float64Array(N);
+    for(let i=1;i<n;i++){const rhs=6*(yv[i+1]-2*yv[i]+yv[i-1])/(h*h);const a=1,b=4,cc=1;
+      const den=b-a*c[i-1];c[i]=cc/den;d[i]=(rhs-a*d[i-1])/den}
+    for(let i=n-1;i>=1;i--)M[i]=d[i]-c[i]*M[i+1];
+    return M;
+  }
+  function evalS(yv,M,t){
+    let i=Math.min(N-2,Math.max(0,Math.floor(t/h)));const a=X[i+1]-t,b=t-X[i];
+    const A=yv[i]/h-M[i]*h/6,B=yv[i+1]/h-M[i+1]*h/6;
+    const u=M[i]*a*a*a/(6*h)+M[i+1]*b*b*b/(6*h)+A*a+B*b;
+    const du=-M[i]*a*a/(2*h)+M[i+1]*b*b/(2*h)-A+B;
+    return [u,du];
+  }
+  function losses(yv){
+    const M=spline(yv);let lp=0;
+    for(let j=0;j<NS;j++){const t=(j+.5)/NS,[u,du]=evalS(yv,M,t),r=du+k*u;lp+=r*r}
+    lp/=NS;const ls=(yv[0]-1)**2;return {lp,ls,lt:lp+ls,M};
+  }
+  const fmt=v=>v<0.0005?v.toExponential(1):v<10?v.toFixed(3):v.toFixed(1);
+
+  // plot geometry
+  let PL,PR,T1,B1,T2,B2;
+  const U0=-0.35,U1=1.35;
+  function size(){
+    const r=cv.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);
+    W=r.width;Hh=Math.round(Math.min(560,Math.max(380,W*0.62)));cv.style.height=Hh+'px';
+    cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+    PL=44;PR=W-18;T1=26;B1=Math.round(Hh*0.64);T2=B1+30;B2=Hh-30;
+  }
+  const sx=t=>PL+t*(PR-PL), sy=u=>B1-(u-U0)/(U1-U0)*(B1-T1);
+  const iy=p=>U0+(B1-p)/(B1-T1)*(U1-U0);
+  function readColors(){const cs=getComputedStyle(document.documentElement);for(const k of['paper','paper-2','ink','ink-soft','red','blue','yellow'])col[k]=cs.getPropertyValue('--'+k).trim()}
+
+  function draw(){
+    const L=losses(y);
+    out.lp.textContent=fmt(L.lp);out.ls.textContent=fmt(L.ls);out.lt.textContent=fmt(L.lt);
+    ctx.clearRect(0,0,W,Hh);
+    ctx.font='13px "Inter Tight", system-ui, sans-serif';
+    // axes top
+    ctx.strokeStyle=col['ink-soft'];ctx.lineWidth=1;ctx.globalAlpha=.35;
+    for(const u of[0,0.5,1]){ctx.beginPath();ctx.moveTo(PL,sy(u));ctx.lineTo(PR,sy(u));ctx.stroke()}
+    ctx.globalAlpha=1;ctx.fillStyle=col['ink-soft'];ctx.textAlign='right';ctx.textBaseline='middle';
+    for(const u of[0,0.5,1])ctx.fillText(u.toFixed(1),PL-8,sy(u));
+    ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillText('u(t)',PL+4,T1-8);
+    // residual panel
+    const m=T2+(B2-T2)/2;
+    ctx.strokeStyle=col['ink-soft'];ctx.globalAlpha=.35;ctx.beginPath();ctx.moveTo(PL,m);ctx.lineTo(PR,m);ctx.stroke();ctx.globalAlpha=1;
+    ctx.fillText('residual r(t) = du/dt + k·u',PL+4,T2-8);
+    ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText('0',PL-8,m);ctx.textAlign='left';ctx.textBaseline='alphabetic';
+    const RS=3; // residual axis half-range
+    const ry=r=>m-Math.max(-1,Math.min(1,r/RS))*(B2-T2)/2;
+    ctx.fillStyle=col.red;ctx.beginPath();ctx.moveTo(sx(0),m);
+    for(let j=0;j<=200;j++){const t=j/200,[u,du]=evalS(y,L.M,t);ctx.lineTo(sx(t),ry(du+k*u))}
+    ctx.lineTo(sx(1),m);ctx.closePath();ctx.globalAlpha=.85;ctx.fill();ctx.globalAlpha=1;
+    // time axis
+    ctx.fillStyle=col['ink-soft'];ctx.textAlign='center';
+    for(const t of[0,0.25,0.5,0.75,1])ctx.fillText(t===0?'t = 0':String(t),sx(t),Hh-10);
+    // exact
+    if(showTrue){ctx.strokeStyle=col.ink;ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.beginPath();
+      for(let j=0;j<=200;j++){const t=j/200,u=Math.exp(-k*t);j?ctx.lineTo(sx(t),sy(u)):ctx.moveTo(sx(t),sy(u))}ctx.stroke();ctx.setLineDash([])}
+    // start marker u(0)=1
+    ctx.strokeStyle=col.yellow;ctx.lineWidth=3;ctx.beginPath();ctx.arc(sx(0),sy(1),9,0,Math.PI*2);ctx.stroke();
+    // curve
+    ctx.strokeStyle=col.blue;ctx.lineWidth=3.5;ctx.beginPath();
+    for(let j=0;j<=240;j++){const t=j/240,[u]=evalS(y,L.M,t);j?ctx.lineTo(sx(t),sy(u)):ctx.moveTo(sx(t),sy(u))}ctx.stroke();
+    // handles
+    for(let i=0;i<N;i++){const s=(i===drag||(document.activeElement===cv&&i===focusIdx))?16:12;
+      ctx.fillStyle=col.blue;ctx.fillRect(sx(X[i])-s/2,sy(y[i])-s/2,s,s);
+      if(document.activeElement===cv&&i===focusIdx){ctx.strokeStyle=col.yellow;ctx.lineWidth=3;ctx.strokeRect(sx(X[i])-s/2-3,sy(y[i])-s/2-3,s+6,s+6)}}
+  }
+
+  // fitting: Adam on handle heights, gradient by central differences (loss is cheap)
+  let mA=new Float64Array(N),vA=new Float64Array(N),tA=0,raf=0;
+  function fitStep(){
+    const g=new Float64Array(N),e=1e-5;
+    for(let i=0;i<N;i++){const yp=y.slice(),ym=y.slice();yp[i]+=e;ym[i]-=e;g[i]=(losses(yp).lt-losses(ym).lt)/(2*e)}
+    tA++;const lr=0.012;
+    for(let i=0;i<N;i++){mA[i]=.9*mA[i]+.1*g[i];vA[i]=.999*vA[i]+.001*g[i]*g[i];
+      y[i]-=lr*(mA[i]/(1-.9**tA))/(Math.sqrt(vA[i]/(1-.999**tA))+1e-8);y[i]=Math.max(U0,Math.min(U1,y[i]))}
+  }
+  function loop(){if(!fitting)return;for(let s=0;s<(reduce?40:3);s++)fitStep();draw();
+    if(tA>2500){setFit(false);return}raf=requestAnimationFrame(loop)}
+  function setFit(on){fitting=on;bFit.setAttribute('aria-pressed',on);bFit.textContent=on?'stop fitting':'fit it for me';
+    if(on){mA.fill(0);vA.fill(0);tA=0;raf=requestAnimationFrame(loop)}else cancelAnimationFrame(raf)}
+
+  // interaction
+  function pos(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+  cv.addEventListener('pointerdown',e=>{const[px,py]=pos(e);let best=-1,bd=30*30;
+    for(let i=0;i<N;i++){const d=(sx(X[i])-px)**2+(sy(y[i])-py)**2;if(d<bd){bd=d;best=i}}
+    if(best<0){let bx=1e9;for(let i=0;i<N;i++){const d=Math.abs(sx(X[i])-px);if(d<bx){bx=d;best=i}}if(bx>40||py>B1+10)return}
+    drag=best;focusIdx=best;setFit(false);cv.setPointerCapture(e.pointerId);cv.classList.add('dragging');y[drag]=Math.max(U0,Math.min(U1,iy(py)));draw();e.preventDefault()});
+  cv.addEventListener('pointermove',e=>{if(drag<0)return;const[,py]=pos(e);y[drag]=Math.max(U0,Math.min(U1,iy(py)));draw()});
+  const end=()=>{drag=-1;cv.classList.remove('dragging');draw()};
+  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+  cv.addEventListener('keydown',e=>{
+    if(e.key==='ArrowLeft'){focusIdx=Math.max(0,focusIdx-1)}else if(e.key==='ArrowRight'){focusIdx=Math.min(N-1,focusIdx+1)}
+    else if(e.key==='ArrowUp'){setFit(false);y[focusIdx]=Math.min(U1,y[focusIdx]+0.02)}else if(e.key==='ArrowDown'){setFit(false);y[focusIdx]=Math.max(U0,y[focusIdx]-0.02)}
+    else return;e.preventDefault();draw()});
+  cv.addEventListener('focus',draw);cv.addEventListener('blur',draw);
+  document.getElementById('b-reset').addEventListener('click',()=>{setFit(false);y=INIT.slice();draw()});
+  document.getElementById('b-zero').addEventListener('click',()=>{setFit(false);y=y.map(()=>0);draw()});
+  bFit.addEventListener('click',()=>setFit(!fitting));
+  bTrue.addEventListener('click',()=>{showTrue=!showTrue;bTrue.setAttribute('aria-pressed',showTrue);bTrue.textContent=showTrue?'hide exact answer':'show exact answer';draw()});
+  kIn.addEventListener('input',()=>{k=+kIn.value;kOut.textContent=k.toFixed(1);draw()});
+
+  const retheme=()=>{readColors();draw()};
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',retheme);
+  new MutationObserver(retheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{size();draw()},100)});
+  function init(){readColors();size();draw()}
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(init);else init();
+})();
+</script>
+</body>
+</html>

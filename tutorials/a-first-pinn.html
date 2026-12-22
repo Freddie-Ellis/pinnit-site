@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>a first pinn · pinnit tutorials</title>
+<meta name="description" content="Tutorial 2: train a small physics informed neural network live in your browser, and see what the physics loss adds to a handful of data points.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#ECEBE6; --paper-2:#E1DFD8; --ink:#151515; --ink-soft:#57554F;
+  --red:#D2261C; --yellow:#F2B705; --blue:#1E4FA0; --on-block:#F4F3EF;
+  --f-display:"Jost","Futura","Century Gothic","Avenir Next",system-ui,sans-serif;
+  --f-body:"Source Serif 4","Iowan Old Style","Charter",Georgia,serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme:light;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#151517; --paper-2:#1E1E21; --ink:#ECEBE6; --ink-soft:#A9A79F;
+    --red:#E8483D; --yellow:#F5C22B; --blue:#4C80DA; --on-block:#F4F3EF;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#151517; --paper-2:#1E1E21; --ink:#ECEBE6; --ink-soft:#A9A79F;
+  --red:#E8483D; --yellow:#F5C22B; --blue:#4C80DA; --on-block:#F4F3EF;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:19px;line-height:1.65;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--red)}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);text-transform:lowercase;letter-spacing:-.02em;text-wrap:balance}
+
+.top .wrap{display:flex;align-items:baseline;justify-content:space-between;gap:20px;padding-block:22px;flex-wrap:wrap;border-bottom:1px solid rgba(236,238,241,.14)}
+.mark{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--f-display);font-weight:600;font-size:1.4rem}
+.mark i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--red)}
+.back{font-family:var(--f-display);font-size:1rem;text-decoration:none}
+.back:hover{text-decoration:underline;text-decoration-color:var(--red)}
+
+.head .wrap{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:48px;padding-block:64px 48px;align-items:end;border-bottom:1px solid rgba(236,238,241,.14)}
+.head h1{font-weight:500;font-size:clamp(3rem,8vw,7rem);line-height:.88;margin:0}
+.head h1{position:relative;z-index:0}
+.head h1 span{display:inline-block;position:relative;color:#151515;padding:0 .1em}
+.head h1 span::before{content:"";position:absolute;left:0;right:0;top:-.06em;bottom:-.08em;background:var(--yellow);z-index:-1}
+.sub{position:relative;z-index:1;font-size:1.25rem;line-height:1.45;margin:24px 0 0;max-width:28em}
+.meta{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-family:var(--f-display);font-size:1rem}
+.meta dt{color:var(--ink-soft);text-transform:lowercase}
+.meta dd{margin:0}
+.part{display:inline-block;background:var(--blue);color:var(--on-block);padding:0 8px;font-family:var(--f-display)}
+
+article .wrap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:48px;padding-block:56px 80px}
+.toc{position:sticky;top:24px;align-self:start;font-family:var(--f-display);font-size:.98rem}
+.toc ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.toc a{text-decoration:none;color:var(--ink-soft)}
+.toc a:hover{color:var(--ink)}
+.body{max-width:38em;min-width:0}
+.body h2{font-weight:600;font-size:2rem;line-height:1.05;margin:56px 0 16px}
+.body h2:first-child{margin-top:0}
+.body p{margin:0 0 18px}
+.body ul{margin:0 0 18px;padding-left:1.2em}
+.body li{margin-bottom:8px}
+.eq{font-family:var(--f-mono);font-size:.92rem;background:var(--paper-2);padding:16px 18px;margin:8px 0 22px;overflow-x:auto;white-space:pre;line-height:1.7}
+code{font-family:var(--f-mono);font-size:.88em;background:var(--paper-2);padding:1px 5px}
+.aside{border-left:6px solid var(--yellow);padding:4px 0 4px 18px;margin:0 0 22px}
+.aside p:last-child{margin-bottom:0}
+
+figure{margin:28px 0 30px}
+.plot{border:1px solid rgba(236,238,241,.14);background:var(--paper);position:relative}
+.plot canvas{display:block;width:100%;touch-action:none;cursor:grab}
+.plot canvas.dragging{cursor:grabbing}
+.controls{display:flex;flex-wrap:wrap;border:1px solid rgba(236,238,241,.14);border-top:0}
+.controls button{flex:1 1 0;min-width:120px;font-family:var(--f-display);font-size:1rem;padding:9px 8px;background:var(--paper);color:var(--ink);border:0;border-right:1px solid rgba(236,238,241,.14);cursor:pointer;text-transform:lowercase}
+.controls button:last-child{border-right:0}
+.controls button:hover{background:var(--paper-2)}
+.controls button[aria-pressed="true"]{background:var(--blue);color:var(--on-block)}
+.panel{border:1px solid rgba(236,238,241,.14);border-top:0;padding:14px 18px;display:flex;flex-direction:column;gap:12px;font-family:var(--f-display);font-size:1rem}
+.range{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.range label{min-width:9em}
+.range input{flex:1;min-width:140px;accent-color:var(--blue)}
+.range output{font-variant-numeric:tabular-nums;min-width:3.5em;text-align:right;font-weight:600}
+.read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid rgba(236,238,241,.14);border-top:0}
+.read div{padding:12px 16px;border-right:1px solid rgba(236,238,241,.14);font-family:var(--f-display);min-width:0}
+.read div:last-child{border-right:0}
+.read span{display:block;font-size:.85rem;color:var(--ink-soft);text-transform:lowercase}
+.read b{display:block;font-weight:600;font-size:1.35rem;font-variant-numeric:tabular-nums}
+.read .total{background:var(--yellow);color:#151515}
+.read .total span{color:#151515;opacity:.75}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-family:var(--f-display);font-size:.9rem;color:var(--ink-soft);margin-top:10px}
+.key span::before{content:"";display:inline-block;width:16px;height:4px;margin-right:7px;vertical-align:4px;background:var(--ink-soft)}
+.key .k-u::before{background:var(--blue)}
+.key .k-r::before{background:var(--red)}
+.key .k-y::before{background:var(--yellow)}
+.key .k-x::before{background:none;height:0;border-top:2px dashed var(--ink)}
+.key .k-m::before{width:10px;height:10px;vertical-align:0;background:var(--ink)}
+figcaption{font-size:.9rem;line-height:1.45;color:var(--ink-soft);margin-top:12px;font-style:italic}
+
+.next-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;border:1px solid rgba(236,238,241,.14);padding:22px 24px;text-decoration:none;margin-top:8px}
+.next-card:hover{background:var(--paper-2)}
+.next-card small{display:block;font-family:var(--f-display);color:var(--ink-soft);font-size:.95rem}
+.next-card strong{display:block;font-family:var(--f-display);font-weight:500;font-size:1.8rem;line-height:1.05;text-transform:lowercase}
+.next-card i{width:28px;height:28px;background:var(--red);border-radius:50%}
+
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:22px;border-top:1px solid rgba(236,238,241,.14);font-family:var(--f-display);font-size:.95rem;color:var(--ink-soft);text-transform:lowercase}
+
+@media (max-width:860px){
+  .head .wrap,article .wrap{grid-template-columns:minmax(0,1fr);gap:28px}
+  .toc{position:static}
+  .toc ol{flex-direction:row;flex-wrap:wrap;gap:6px 18px}
+}
+@media (max-width:560px){
+  body{font-size:17px}
+  .read{grid-template-columns:minmax(0,1fr)}
+  .read div{border-right:0;border-bottom:1px solid rgba(236,238,241,.14)}
+  .read div:last-child{border-bottom:0}
+  .controls button{min-width:50%;border-bottom:1px solid rgba(236,238,241,.14)}
+  .range{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}
+  .range label{grid-column:1/-1;min-width:0}
+  .range input{min-width:0}
+}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+
+.plot canvas{cursor:default}
+.plot + .plot{border-top:0}
+.status{font-family:var(--f-display);font-size:.95rem;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.read .red{background:var(--red);color:var(--on-block)}
+.read .red span{color:var(--on-block);opacity:.8}
+.read .blue{background:var(--blue);color:var(--on-block)}
+.read .blue span{color:var(--on-block);opacity:.8}
+.net-pic{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-family:var(--f-display);font-size:1rem;border:1px solid rgba(236,238,241,.14);padding:16px 18px;margin:8px 0 22px}
+.net-pic .n{display:inline-flex;align-items:center;justify-content:center;min-width:3.2em;padding:6px 10px;border:1px solid rgba(236,238,241,.14)}
+.net-pic .n.h{background:var(--blue);color:var(--on-block);border-color:var(--blue)}
+.net-pic .n.io{background:var(--yellow);color:#151515;border-color:var(--yellow)}
+</style>
+<link rel="stylesheet" href="../assets/lab.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body class="legacy">
+
+<header class="site-nav">
+  <a class="brand" href="../index.html" aria-label="pinnit"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="16" r="6" fill="var(--accent)"/><circle cx="18.5" cy="32" r="5" fill="currentColor"/><circle cx="28.5" cy="16" r="4.1" fill="currentColor"/><circle cx="37.5" cy="32" r="3.3" fill="currentColor"/><circle cx="45" cy="16" r="2.5" fill="currentColor"/></svg><span class="wm" aria-hidden="true">p<span class="tt">ı</span>nn<span class="tt">ı</span>t</span></a>
+  <nav aria-label="Main">
+    <a href="../index.html#projects">Projects</a>
+    <a href="../tutorials/index.html" class="optional" aria-current="page">Tutorials</a>
+    <a href="../index.html#about">About</a>
+  </nav>
+</header>
+
+<section class="head">
+  <div class="wrap">
+    <div>
+      <h1>a first <span>pinn</span></h1>
+      <p class="sub">Train a small neural network on a few measurements of a bouncing spring, then train it again with the equation of motion as well. Both run live in your browser.</p>
+    </div>
+    <dl class="meta">
+      <dt>tutorial</dt><dd><span class="part">2 of 3</span></dd>
+      <dt>time</dt><dd>about 15 minutes</dd>
+      <dt>needs</dt><dd><a href="scoring-a-curve.html">scoring a curve</a></dd>
+      <dt>by</dt><dd>Freddie Ellis</dd>
+    </dl>
+  </div>
+</section>
+
+<article>
+  <div class="wrap">
+    <nav class="toc" aria-label="Sections">
+      <ol>
+        <li><a href="#problem">the problem</a></li>
+        <li><a href="#network">the network</a></li>
+        <li><a href="#loss">two kinds of loss</a></li>
+        <li><a href="#try">try it</a></li>
+        <li><a href="#things">things to try</a></li>
+        <li><a href="#leaves-out">what this leaves out</a></li>
+        <li><a href="#next">next</a></li>
+      </ol>
+    </nav>
+
+    <div class="body">
+      <h2 id="problem">the problem</h2>
+      <p>A mass hangs on a spring and bobs up and down, slowly losing energy to friction. Its position <i>u</i> over time follows a well known equation:</p>
+      <div class="eq">d²u/dt² + μ·du/dt + k·u = 0
+
+μ = 4      (friction: how quickly the bouncing dies away)
+k = 144    (stiffness: how fast it bounces)
+u(0) = 1, du/dt(0) = 0</div>
+      <p>Suppose we only have measurements from the start of the motion, the first 0.4 seconds, and want to know what the mass does for the whole second. That means filling in the gaps between measurements and, harder, predicting past the last one.</p>
+      <p>This equation has an exact solution, so we can check every guess against the truth. That's why it's a good place to learn. The same method is used on problems where no exact solution exists.</p>
+
+      <h2 id="network">the network</h2>
+      <p>A neural network here is just a flexible function. You give it a time <i>t</i> and it returns a guess for <i>u</i>. Inside, the input passes through two layers of 32 simple units, each a weighted sum followed by a smooth squashing function (tanh).</p>
+      <div class="net-pic" aria-label="Network: input t, two hidden layers of 32 units, output u">
+        <span class="n io">t</span>→<span class="n h">32</span>→<span class="n h">32</span>→<span class="n io">u</span>
+        <span style="color:var(--ink-soft);margin-left:auto">1,153 adjustable numbers</span>
+      </div>
+      <p>Those 1,153 numbers (weights) start random. Training nudges them, step by step, to lower a loss, exactly as the handles were nudged in the first tutorial. The only question is what the loss measures.</p>
+
+      <h2 id="loss">two kinds of loss</h2>
+      <p>The <b>data loss</b> asks: at the times we measured, how far is the network from the measurements? It's the average squared miss.</p>
+      <p>The <b>physics loss</b> asks: at a set of check times spread over the whole second, how badly does the network's curve break the equation? It's the average squared residual, just as before. These check times are called <b>collocation points</b>. They need no measurements, only the equation, so we can put as many as we like wherever we like.</p>
+      <div class="eq">loss = data loss + λ · physics loss
+
+residual r = (d²u/dt² + μ·du/dt + k·u) / k</div>
+      <p>λ (lambda) sets how much the physics counts relative to the data. Dividing the residual by <i>k</i> keeps the two terms a similar size, so λ = 1 is a sensible starting point.</p>
+      <p>Below, two identical networks train side by side from the same starting weights. The <span style="color:var(--red);font-weight:600">red</span> one sees only the data loss. The <span style="color:var(--blue);font-weight:600">blue</span> one sees both. That makes it a physics informed neural network.</p>
+
+      <h2 id="try">try it</h2>
+      <p>Press <b>train</b>. Training stops by itself after 5,000 steps.</p>
+      <figure>
+        <div class="plot"><canvas id="cv" aria-label="Plot of the exact spring motion, the measurements, and the two networks' predictions"></canvas></div>
+        <div class="plot"><canvas id="cv2" aria-label="Error of each network against the exact solution, over training steps, log scale"></canvas></div>
+        <div class="controls">
+          <button type="button" id="b-train" aria-pressed="false">train</button>
+          <button type="button" id="b-reset">reset</button>
+        </div>
+        <div class="panel">
+          <div class="range"><label for="nd">measurements</label><input type="range" id="nd" min="3" max="16" step="1" value="8"><output id="ndv" for="nd">8</output></div>
+          <div class="range"><label for="tw">measured up to t =</label><input type="range" id="tw" min="0.15" max="1" step="0.05" value="0.4"><output id="twv" for="tw">0.40</output></div>
+          <div class="range"><label for="nc">collocation points</label><input type="range" id="nc" min="4" max="80" step="1" value="40"><output id="ncv" for="nc">40</output></div>
+          <div class="range"><label for="lam">physics weight λ</label><input type="range" id="lam" min="0" max="5" step="1" value="4"><output id="lamv" for="lam">1</output></div>
+          <div class="status" id="status" aria-live="polite">step 0 of 5,000</div>
+        </div>
+        <div class="read">
+          <div class="red"><span>data only · error</span><b id="e0">–</b></div>
+          <div class="blue"><span>data + physics · error</span><b id="e1">–</b></div>
+          <div><span>blue's physics loss</span><b id="lp">–</b></div>
+        </div>
+        <div class="key"><span class="k-x">exact motion</span><span class="k-m">measurement</span><span class="k-r">data only</span><span class="k-u">data + physics</span><span class="k-y">collocation points</span></div>
+        <figcaption>Figure 1. Both networks are trained live in this page with the Adam optimiser (learning rate 0.003) from the same seeded starting weights, so the same settings always give the same run. Error is the root mean square difference from the exact solution over the whole window, shown on the lower chart against training step. Changing a setting resets training.</figcaption>
+      </figure>
+
+      <p>With the default settings, the red network passes neatly through every measurement and then does whatever it likes. Nothing in its loss says anything about the time after 0.4 s, so it has no reason to keep bouncing. The blue network is held to the equation everywhere there's a collocation point. Once it gets the start right, the equation carries the motion forward, and the bouncing continues.</p>
+      <p>This is the core trade. Measurements are expensive and few. The equation is free and applies everywhere. A PINN uses the equation to fill in what the measurements can't reach.</p>
+
+      <h2 id="things">things to try</h2>
+      <ul>
+        <li><b>Set λ to 0.</b> The blue network becomes a copy of the red one. Same start, same loss, same result.</li>
+        <li><b>Drop the collocation points to 4 or 5.</b> Blue's physics loss gets <i>smaller</i>, yet its error grows. With so few check times it can obey the equation exactly at those points and break it in between without being penalised. A low physics loss only means something if the checks cover the whole window.</li>
+        <li><b>Turn λ down to 0.01.</b> The physics is now a whisper next to the data, and within 5,000 steps the blue curve only partly follows the true motion. On this problem, turning λ up to 10 does no harm. On harder problems, getting the balance between the two terms right is one of the fiddly parts of real PINN work.</li>
+        <li><b>Measure up to t = 1.</b> With data across the whole window, the red network does much better too. Physics matters most where data is missing.</li>
+        <li><b>Use just 3 measurements, or measure only up to t = 0.2.</b> The red network falls apart, while the blue one still recovers the motion. Very little data is needed when the equation is doing most of the work.</li>
+      </ul>
+
+      <h2 id="leaves-out">what this leaves out</h2>
+      <ul>
+        <li><b>Derivatives come from finite differences.</b> To get d<i>u</i>/d<i>t</i> and d²<i>u</i>/d<i>t</i>², this page evaluates the network at <i>t</i> and at <i>t</i> ± 0.001 and takes differences. Real PINN code uses automatic differentiation, which gives exact derivatives of the network. Finite differences keep this page short and readable, and the results are very close.</li>
+        <li><b>It's one dimension.</b> The spring has one input (time) and one output (position). A fluid flow has inputs <i>x</i>, <i>y</i>, <i>t</i> and outputs for velocity and pressure, coupled by several equations. Same recipe, much harder to train.</li>
+        <li><b>The network is tiny and the problem is kind.</b> Faster oscillations, sharp features and long time windows all make PINNs much harder to train. Try to picture this spring bouncing fifty times in the window: the physics loss alone struggles to guide the network that far.</li>
+        <li><b>We knew μ and k.</b> Here the equation was fully known. The next tutorial removes that assumption.</li>
+      </ul>
+
+      <h2 id="next">next</h2>
+      <p>So far the physics has told the network something it didn't know. Next, the data tells us something about the physics: we hide the friction coefficient and ask the PINN to work it out.</p>
+      <a class="next-card" href="the-hidden-parameter.html"><span><small>tutorial 3</small><strong>the hidden parameter →</strong></span><i aria-hidden="true"></i></a>
+    </div>
+  </div>
+</article>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>pinnit lab · 2026</span>
+    <a href="index.html">All tutorials</a>
+    <a href="#">Back to top ↑</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  /* A small fully connected network, u = f(t), written out by hand so nothing is hidden.
+     tanh hidden layers, Adam optimiser, seeded initial weights so every run is repeatable.
+     Derivatives of u with respect to t come from central finite differences (see the
+     "what this leaves out" section); gradients with respect to the weights are exact backprop. */
+  function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+  function gauss(r){let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())}
+  function makeNet(sizes,seed){
+    const r=rng(seed),L=[];
+    for(let l=0;l<sizes.length-1;l++){
+      const ni=sizes[l],no=sizes[l+1],s=Math.sqrt(2/(ni+no)),W=new Float64Array(ni*no);
+      for(let i=0;i<W.length;i++)W[i]=gauss(r)*s;
+      L.push({ni,no,W,b:new Float64Array(no),gW:new Float64Array(ni*no),gb:new Float64Array(no),
+        mW:new Float64Array(ni*no),vW:new Float64Array(ni*no),mb:new Float64Array(no),vb:new Float64Array(no)});
+    }
+    return {L,t:0};
+  }
+  function fwd(net,x){
+    let a=new Float64Array([2*x-1]);const acts=[a];
+    for(let l=0;l<net.L.length;l++){
+      const {ni,no,W,b}=net.L[l],z=new Float64Array(no),last=l===net.L.length-1;
+      for(let j=0;j<no;j++){let s=b[j];for(let i=0;i<ni;i++)s+=W[j*ni+i]*a[i];z[j]=last?s:Math.tanh(s)}
+      a=z;acts.push(a);
+    }
+    return acts;
+  }
+  const outOf=a=>a[a.length-1][0];
+  function predict(net,x){return outOf(fwd(net,x))}
+  function back(net,acts,g){
+    let d=new Float64Array([g]);
+    for(let l=net.L.length-1;l>=0;l--){
+      const {ni,no,W,gW,gb}=net.L[l],a=acts[l];
+      if(l<net.L.length-1){const y=acts[l+1];for(let j=0;j<no;j++)d[j]*=1-y[j]*y[j]}
+      const dn=new Float64Array(ni);
+      for(let j=0;j<no;j++){const dj=d[j];gb[j]+=dj;for(let i=0;i<ni;i++){gW[j*ni+i]+=dj*a[i];dn[i]+=W[j*ni+i]*dj}}
+      d=dn;
+    }
+  }
+  function adam(net,lr){
+    net.t++;const c1=1-Math.pow(.9,net.t),c2=1-Math.pow(.999,net.t);
+    for(const l of net.L)for(const [p,g,m,v] of [[l.W,l.gW,l.mW,l.vW],[l.b,l.gb,l.mb,l.vb]])
+      for(let i=0;i<p.length;i++){m[i]=.9*m[i]+.1*g[i];v[i]=.999*v[i]+.001*g[i]*g[i];p[i]-=lr*(m[i]/c1)/(Math.sqrt(v[i]/c2)+1e-8)}
+  }
+  const FD=1e-3;
+  /* One training step. Loss = mean (u − data)² + lam · mean r², with
+     r = (u'' + mu·u' + k·u) / k checked at the collocation times. Returns the two loss
+     terms and dLoss/dmu, which the hidden-parameter tutorial uses to learn mu. */
+  function trainStep(net,data,col,mu,k,lam,lr){
+    for(const l of net.L){l.gW.fill(0);l.gb.fill(0)}
+    let Ld=0,Lp=0,gmu=0;
+    for(const [t,u] of data){const a=fwd(net,t),e=outOf(a)-u;Ld+=e*e;back(net,a,2*e/data.length)}
+    Ld/=data.length;
+    if(lam>0){
+      for(const t of col){
+        const am=fwd(net,t-FD),a0=fwd(net,t),ap=fwd(net,t+FD);
+        const um=outOf(am),u0=outOf(a0),up=outOf(ap);
+        const utt=(up-2*u0+um)/(FD*FD),ut=(up-um)/(2*FD),r=(utt+mu*ut+k*u0)/k;
+        Lp+=r*r;const g=2*r/k*lam/col.length;
+        back(net,ap,g*(1/(FD*FD)+mu/(2*FD)));back(net,a0,g*(k-2/(FD*FD)));back(net,am,g*(1/(FD*FD)-mu/(2*FD)));
+        gmu+=g*ut;
+      }
+      Lp/=col.length;
+    }
+    adam(net,lr);
+    return {Ld,Lp,gmu};
+  }
+  function residualAt(net,t,mu,k){const um=predict(net,t-FD),u0=predict(net,t),up=predict(net,t+FD);return((up-2*u0+um)/(FD*FD)+mu*(up-um)/(2*FD)+k*u0)/k}
+
+  const MU=4,K=144,D=MU/2,OM=Math.sqrt(K-D*D),MAX=5000,LR=0.003,SEED=7;
+  const exact=t=>Math.exp(-D*t)*(Math.cos(OM*t)+D/OM*Math.sin(OM*t));
+  const LAMS=[0,0.001,0.01,0.1,1,10];
+  const $=id=>document.getElementById(id);
+  const cv=$('cv'),ctx=cv.getContext('2d'),cv2=$('cv2'),ctx2=cv2.getContext('2d');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let nd=8,tw=0.4,nc=40,lam=1,netA,netB,data,col,step,hist,running=false,raf=0,col_={};
+  function setup(){
+    netA=makeNet([1,32,32,1],SEED);netB=makeNet([1,32,32,1],SEED);
+    data=[];for(let i=0;i<nd;i++){const t=nd===1?0:i/(nd-1)*tw;data.push([t,exact(t)])}
+    col=[];for(let i=0;i<nc;i++)col.push(nc===1?0.5:i/(nc-1));
+    step=0;hist=[[],[]];lastLp=NaN;record();
+  }
+  let lastLp=NaN;
+  function rmse(net){let e=0;for(let i=0;i<=200;i++){const t=i/200;e+=(predict(net,t)-exact(t))**2}return Math.sqrt(e/201)}
+  function record(){hist[0].push([step,rmse(netA)]);hist[1].push([step,rmse(netB)])}
+  const f3=v=>isNaN(v)?'–':v<0.001?v.toExponential(1):v.toFixed(3);
+
+  let W=0,H=0,W2=0,H2=0;
+  function size(){
+    const dpr=Math.min(2,devicePixelRatio||1);
+    W=cv.getBoundingClientRect().width;H=Math.round(Math.min(440,Math.max(280,W*0.5)));
+    cv.style.height=H+'px';cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+    W2=W;H2=Math.round(Math.min(200,Math.max(140,W*0.22)));
+    cv2.style.height=H2+'px';cv2.width=Math.round(W2*dpr);cv2.height=Math.round(H2*dpr);ctx2.setTransform(dpr,0,0,dpr,0,0);
+  }
+  function readColors(){const cs=getComputedStyle(document.documentElement);for(const k of['paper','paper-2','ink','ink-soft','red','blue','yellow'])col_[k]=cs.getPropertyValue('--'+k).trim()}
+  function line(c,f,n,sx,sy){c.beginPath();for(let i=0;i<=n;i++){const t=i/n,x=sx(t),y=sy(f(t));i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}
+
+  function draw(){
+    const PL=40,PR=W-14,T=22,B=H-34,U0=-1.25,U1=1.25;
+    const sx=t=>PL+t*(PR-PL),sy=u=>B-(Math.max(U0-.3,Math.min(U1+.3,u))-U0)/(U1-U0)*(B-T);
+    ctx.clearRect(0,0,W,H);ctx.font='13px "Inter Tight", system-ui, sans-serif';
+    // measured window
+    ctx.fillStyle=col_['paper-2'];ctx.fillRect(sx(0),T-10,sx(tw)-sx(0),B-T+10);
+    ctx.fillStyle=col_['ink-soft'];ctx.textAlign='left';ctx.fillText('measured',sx(0)+6,T+4);
+    // grid
+    ctx.strokeStyle=col_['ink-soft'];ctx.globalAlpha=.35;ctx.lineWidth=1;
+    for(const u of[-1,0,1]){ctx.beginPath();ctx.moveTo(PL,sy(u));ctx.lineTo(PR,sy(u));ctx.stroke()}ctx.globalAlpha=1;
+    ctx.textAlign='right';ctx.textBaseline='middle';for(const u of[-1,0,1])ctx.fillText(String(u),PL-8,sy(u));
+    ctx.textAlign='center';ctx.textBaseline='alphabetic';for(const t of[0,.25,.5,.75,1])ctx.fillText(t===0?'t = 0':String(t),sx(t),H-8);
+    // collocation ticks
+    if(lam>0){ctx.fillStyle=col_.yellow;for(const t of col)ctx.fillRect(sx(t)-2,B-2,4,12)}
+    // exact
+    ctx.strokeStyle=col_.ink;ctx.lineWidth=2;ctx.setLineDash([6,5]);line(ctx,exact,300,sx,sy);ctx.setLineDash([]);
+    // nets
+    ctx.lineWidth=3;ctx.strokeStyle=col_.red;line(ctx,t=>predict(netA,t),220,sx,sy);
+    ctx.strokeStyle=col_.blue;line(ctx,t=>predict(netB,t),220,sx,sy);
+    // data
+    ctx.fillStyle=col_.ink;for(const [t,u] of data)ctx.fillRect(sx(t)-5,sy(u)-5,10,10);
+    drawHist();
+    $('e0').textContent=f3(hist[0].at(-1)[1]);$('e1').textContent=f3(hist[1].at(-1)[1]);
+    $('lp').textContent=lam>0?f3(lastLp):'not used';
+    $('status').textContent='step '+step.toLocaleString('en-GB')+' of '+MAX.toLocaleString('en-GB')+(step>=MAX?' · done':running?' · training':'');
+  }
+  function drawHist(){
+    const PL=40,PR=W2-14,T=38,B=H2-26,L0=-3,L1=0;
+    const sx=s=>PL+s/MAX*(PR-PL),sy=e=>B-(Math.max(L0,Math.min(L1,Math.log10(Math.max(e,1e-6))))-L0)/(L1-L0)*(B-T);
+    ctx2.clearRect(0,0,W2,H2);ctx2.font='13px "Inter Tight", system-ui, sans-serif';
+    ctx2.strokeStyle=col_.ink;ctx2.lineWidth=3;ctx2.beginPath();ctx2.moveTo(0,1.5);ctx2.lineTo(W2,1.5);ctx2.stroke();
+    ctx2.fillStyle=col_['ink-soft'];ctx2.textAlign='left';ctx2.fillText('error against exact motion (log scale)',PL,20);
+    ctx2.strokeStyle=col_['ink-soft'];ctx2.lineWidth=1;ctx2.globalAlpha=.35;
+    for(let p=L0;p<=L1;p++){ctx2.beginPath();ctx2.moveTo(PL,sy(10**p));ctx2.lineTo(PR,sy(10**p));ctx2.stroke()}ctx2.globalAlpha=1;
+    ctx2.textAlign='right';ctx2.textBaseline='middle';for(let p=L0;p<=L1;p++)ctx2.fillText(p===0?'1':'10'+['⁻³','⁻²','⁻¹'][p+3],PL-8,sy(10**p));
+    ctx2.textAlign='center';ctx2.textBaseline='alphabetic';ctx2.fillText('training step',(PL+PR)/2,H2-6);
+    ctx2.lineWidth=2.5;
+    [[0,col_.red],[1,col_.blue]].forEach(([i,c])=>{ctx2.strokeStyle=c;ctx2.beginPath();hist[i].forEach(([s,e],j)=>j?ctx2.lineTo(sx(s),sy(e)):ctx2.moveTo(sx(s),sy(e)));ctx2.stroke()});
+  }
+
+  function frame(){
+    if(!running)return;
+    const t0=performance.now(),budget=reduce?40:13;
+    while(step<MAX&&performance.now()-t0<budget){
+      trainStep(netA,data,col,MU,K,0,LR);const r=trainStep(netB,data,col,MU,K,lam,LR);lastLp=r.Lp;step++;
+      if(step%25===0)record();
+    }
+    draw();
+    if(step>=MAX){setRun(false);return}
+    raf=requestAnimationFrame(frame);
+  }
+  const bT=$('b-train');
+  function setRun(on){running=on;bT.setAttribute('aria-pressed',on);bT.textContent=on?'pause':step>=MAX?'done':step>0?'resume':'train';
+    if(on)raf=requestAnimationFrame(frame);else{cancelAnimationFrame(raf);draw()}}
+  bT.addEventListener('click',()=>{if(step>=MAX)return;setRun(!running)});
+  $('b-reset').addEventListener('click',()=>{setRun(false);setup();setRun(false)});
+  function bind(id,fn,fmt){const el=$(id),o=$(id+'v');el.addEventListener('input',()=>{fn(+el.value);o.textContent=fmt(+el.value);const was=running;setRun(false);setup();draw();if(was)setRun(true);else bT.textContent='train'})}
+  bind('nd',v=>nd=v,v=>v);bind('tw',v=>tw=v,v=>v.toFixed(2));bind('nc',v=>nc=v,v=>v);bind('lam',v=>lam=LAMS[v],v=>String(LAMS[v]));
+
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)setRun(false)});
+  const retheme=()=>{readColors();draw()};
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',retheme);
+  new MutationObserver(retheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{size();draw()},100)});
+  function init(){readColors();size();setup();draw()}
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(init);else init();
+})();
+</script>
+</body>
+</html>
