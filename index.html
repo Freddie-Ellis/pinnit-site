@@ -26,8 +26,14 @@
 /* keep the title to its two lines (the <br>) on wide screens; narrow screens may wrap */
 @media (min-width:761px){.hero h1{white-space:nowrap}}
 .hero h1 em{font-style:normal;color:var(--accent)}
+/* the lab name as the hero title: white, in the weight of the header wordmark */
+.hero h1.wordmark{font-weight:500;color:var(--fg);letter-spacing:-.03em}
 .hero .lede{font-size:clamp(1rem,1.3vw,1.15rem);color:var(--fg-2);max-width:34em;margin:0 0 32px}
-.hero .ctas{display:flex;gap:12px;flex-wrap:wrap}
+.hero .ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+/* over the flow the cursor is a small ring, which closes up while pressed (a click places a vortex) */
+@media (hover:hover) and (prefers-reduced-motion:no-preference){.hero{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='12' cy='12' r='7' fill='none' stroke='%23eceef1' stroke-opacity='.85' stroke-width='1.2'/%3E%3C/svg%3E") 12 12, crosshair}.hero:active{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='12' cy='12' r='3.5' fill='none' stroke='%23eceef1' stroke-opacity='.85' stroke-width='1.2'/%3E%3C/svg%3E") 12 12, crosshair}.hero a,.hero button{cursor:pointer}}
+/* page title for screen readers and search engines only; the hero shows no visible title */
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
 /* live readout of the hero's flow, bottom right: these numbers are computed by the script below */
 .readout{justify-self:end;width:min(100%,300px);font-family:var(--f-mono);font-size:.72rem;letter-spacing:.08em;color:var(--fg-2);
@@ -142,8 +148,8 @@
     <canvas id="hero-flow" aria-hidden="true"></canvas>
     <div class="hero-body">
       <div>
-        <span class="eyebrow">Freddie Ellis · Independent research lab · Southampton, UK</span>
-        <h1>Machine learning<br>for <em>aerodynamics</em></h1>
+        <span class="eyebrow">Freddie Ellis · Independent research · Southampton, UK</span>
+        <h1 class="sr-only">pinnit</h1>
         <div class="ctas">
           <a class="btn solid" href="#projects">See the projects <span class="arrow">→</span></a>
           <a class="btn" href="#about">About</a>
@@ -324,7 +330,7 @@
   const ALPHA_EASE = 0.04;              // fraction of the way to the target angle per frame
   const CHORD_FRAC_WIDE = 0.44;         // chord as a fraction of the canvas width (wide screens)
   const CHORD_FRAC_NARROW = 0.8;       // and on narrow screens
-  const CENTRE_WIDE = [0.66, 0.29];     // aerofoil mid-chord, as fractions of width and height
+  const CENTRE_WIDE = [0.64, 0.46];     // aerofoil mid-chord, as fractions of width and height
   const CENTRE_NARROW_X = 0.5, NARROW_TOP_VH = 0.22;  // narrow: mid-chord this far down the viewport, below the header
   const PARTICLE_DENSITY = 1 / 260;     // particles per CSS pixel² of canvas
   const PARTICLE_MAX = 3200;
@@ -380,11 +386,75 @@
     let W = sub(expi(-alpha), div({re: R2 * Math.cos(alpha), im: R2 * Math.sin(alpha)}, mul(d, d)));
     W = {re: W.re * U_INF, im: W.im * U_INF};
     W = add(W, div({re: 0, im: gamma / (2 * Math.PI)}, d));
+    W = add(W, vortexW(zeta));                    // vortices placed by a click
     // dz/dζ = 1 − 1/ζ²; conjugate velocity w = u − iv
     const jac = sub(ONE, div(ONE, mul(zeta, zeta)));
     if (abs2(jac) < 1e-6) return {re: U_INF, im: 0};   // at the trailing edge itself
     const w = div(W, jac);
     return {re: w.re, im: -w.im};
+  }
+
+
+  // ---- vortices placed by a click ----
+  /* Each click adds a point vortex in the flow. In the ζ-plane it has an image of opposite sign at the inverse point
+     μ + R² / conj(ζv − μ), so the circle stays a streamline (circle theorem); the bound circulation is solved again
+     every frame so the flow still leaves the trailing edge smoothly, and the lift in the readout responds. A vortex
+     moves with the local flow (its own term vanishes at its centre), its core grows and its strength decays. */
+  const VORTEX_GAMMA = 2.0;          // circulation of a new vortex (flow units, U = 1)
+  const VORTEX_DECAY = 2.5;          // e-folding time of its strength (flow time units, about 2.5 s on screen)
+  const VORTEX_CORE = 0.15, VORTEX_CORE_GROWTH = 0.05;   // core radius in ζ units, and its growth per unit time
+  const VORTEX_MAX = 12, VORTEX_MIN = 0.05;              // oldest is dropped past MAX; removed once |Γ| < MIN
+  /* A drag sends a gust: a counter-rotating vortex pair, which carries itself along the drag at Γ / (2π s). */
+  const GUST_SPACING = 0.3, GUST_CORE = 0.08;           // pair separation s and core radius (ζ units)
+  const GUST_SPEED_MIN = 0.6, GUST_SPEED_MAX = 3;       // self-induced speed, set by the drag length (U = 1)
+  const GUST_SPEED_PER_CHORD = 4;                       // speed per chord length of drag
+  const DRAG_MIN_PX = 10;                               // shorter than this is a click
+  const vortices = [];               // {z: position in the body frame, g0, t}
+  let V = [];                        // this frame: {zv, zi, g, rc2} in the ζ-plane
+
+  /* ζ for body-frame point z (the root outside the circle), or null inside the aerofoil. */
+  function zetaOf(z) {
+    const s = csqrt(sub(mul(z, z), {re: 4, im: 0}));
+    let zeta = {re: (z.re + s.re) / 2, im: (z.im + s.im) / 2};
+    const other = {re: (z.re - s.re) / 2, im: (z.im - s.im) / 2};
+    if (abs2(sub(other, MU)) > abs2(sub(zeta, MU))) zeta = other;
+    return abs2(sub(zeta, MU)) < R2 * 1.02 ? null : zeta;
+  }
+  /* dF/dζ of all vortices and their images: i Γ/2π (1/(ζ − ζv) − 1/(ζ − ζi)), the first with a smoothed core. */
+  function vortexW(zeta) {
+    let w = {re: 0, im: 0};
+    for (const v of V) {
+      const a = sub(zeta, v.zv), den = abs2(a) + v.rc2, k = v.g / (2 * Math.PI);
+      const q = sub({re: a.re / den, im: -a.im / den}, div(ONE, sub(zeta, v.zi)));
+      w = add(w, {re: -k * q.im, im: k * q.re});
+    }
+    return w;
+  }
+  /* Bound circulation that puts a stagnation point at the trailing edge ζ = 1, with the vortices present. */
+  function kutta() {
+    const d = sub(ONE, MU);
+    let w = sub(expi(-alpha), div({re: R2 * Math.cos(alpha), im: R2 * Math.sin(alpha)}, mul(d, d)));
+    w = add({re: w.re * U_INF, im: w.im * U_INF}, vortexW(ONE));
+    return -2 * Math.PI * mul(d, w).im;            // Γ = Re(2π i (1 − μ) W_rest)
+  }
+  function stepVortices() {
+    V = [];
+    for (let i = vortices.length - 1; i >= 0; i--) {
+      const v = vortices[i], zeta = zetaOf(v.z), g = v.g0 * Math.exp(-v.t / VORTEX_DECAY);
+      if (!zeta || Math.abs(g) < VORTEX_MIN) { vortices.splice(i, 1); continue; }
+      const dz = sub(zeta, MU), rc = (v.core || VORTEX_CORE) + VORTEX_CORE_GROWTH * v.t;
+      v.zeta = zeta;
+      V.push({zv: zeta, zi: add(MU, div({re: R2, im: 0}, {re: dz.re, im: -dz.im})), g, rc2: rc * rc});
+    }
+    gamma = kutta();
+    for (let i = vortices.length - 1; i >= 0; i--) {
+      const v = vortices[i], u = velocity(v.z);
+      if (!u) { vortices.splice(i, 1); continue; }
+      v.z = {re: v.z.re + u.re * STEP, im: v.z.im + u.im * STEP};
+      v.t += STEP;
+      const [x, y] = toCanvas(v.z);
+      if (x < -40 || x > W + 40 || y < -40 || y > H + 40) vortices.splice(i, 1);
+    }
   }
 
   // ---- view: display frame = body frame rotated nose-up by α, scaled and placed on the canvas ----
@@ -449,7 +519,8 @@
 
   function frame() {
     alpha += (alphaTarget - alpha) * ALPHA_EASE;
-    gamma = circulation(alpha);
+    demo();
+    stepVortices();                               // moves the vortices and solves for Γ
 
     ctx.fillStyle = `rgba(${BG},${FADE})`; ctx.fillRect(0, 0, W, H);
     const paths = BAND_COLOURS.map(() => new Path2D());
@@ -467,6 +538,7 @@
     ctx.lineWidth = 1;
     paths.forEach((path, i) => { ctx.strokeStyle = BAND_COLOURS[i]; ctx.stroke(path); });
     drawAerofoil();
+    drawRings();
     updateReadout();
   }
 
@@ -500,9 +572,76 @@
   addEventListener("pointermove", e => {
     const r = canvas.getBoundingClientRect();
     if (e.clientY < r.top || e.clientY > r.bottom) return;
+    if (press) return;                                  // a click or drag in progress holds the angle
     const t = 1 - (e.clientY - r.top) / r.height;       // 0 at the bottom, 1 at the top
     alphaTarget = (ALPHA_MIN_DEG + t * (ALPHA_MAX_DEG - ALPHA_MIN_DEG)) * Math.PI / 180;
   }, {passive: true});
+
+  /* Adding vortices, and a faint ring drawn where one is placed. */
+  const RING_FRAMES = 50, RING_RADIUS = 34;
+  const rings = [];                  // {x, y, f} in canvas pixels, f = frames since placed
+  function addVortex(z) {
+    vortices.push({z, g0: VORTEX_GAMMA * (z.im >= 0 ? 1 : -1), t: 0});
+    while (vortices.length > VORTEX_MAX) vortices.shift();
+  }
+  function addGust(z0, d, speed) {     // d: unit direction in the body frame
+    const g = 2 * Math.PI * GUST_SPACING * speed, h = GUST_SPACING / 2, n = {re: -d.im, im: d.re};
+    vortices.push({z: {re: z0.re + h * n.re, im: z0.im + h * n.im}, g0: -g, t: 0, core: GUST_CORE},
+                  {z: {re: z0.re - h * n.re, im: z0.im - h * n.im}, g0: g, t: 0, core: GUST_CORE});
+    while (vortices.length > VORTEX_MAX) vortices.shift();
+  }
+  function ring(z) { const [x, y] = toCanvas(z); rings.push({x, y, f: 0}); }
+  function drawRings() {
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const r = rings[i], k = ++r.f / RING_FRAMES;
+      if (k >= 1) { rings.splice(i, 1); continue; }
+      ctx.beginPath(); ctx.arc(r.x, r.y, 4 + RING_RADIUS * (1 - (1 - k) ** 3), 0, 2 * Math.PI);
+      ctx.strokeStyle = `rgba(236,238,241,${0.45 * (1 - k)})`; ctx.lineWidth = 1; ctx.stroke();
+    }
+  }
+  /* Until the visitor first clicks, the hero shows what a click does: every so often a vortex, or a gust, is placed
+     upstream of the aerofoil by itself, with the same ring a click makes. */
+  const DEMO_FIRST = 2.2, DEMO_EVERY = 9;           // flow time units (about seconds)
+  let demoClock = 0, demoCount = 0, touched = false;
+  function demo() {
+    if (touched) return;
+    demoClock += STEP;
+    if (demoClock < (demoCount ? DEMO_EVERY : DEMO_FIRST)) return;
+    demoClock = 0;
+    if (demoCount++ % 2 === 0) {
+      const z = {re: X_LE - 0.3 * CHORD, im: 0.14 * CHORD}; ring(z); addVortex(z);
+    } else {
+      const z = {re: X_LE - 0.55 * CHORD, im: -0.28 * CHORD}; ring(z); addGust(z, {re: 0.8, im: 0.6}, 1.6);
+    }
+  }
+
+  /* Pointer in the hero (not on a link or button). A click adds a vortex there, clockwise above the chord line and
+     anticlockwise below. A drag sends a gust from where it started, along the drag, faster for a longer drag; the
+     angle of attack holds still while the button is down. Touch: taps only, so scrolling never sends a gust. */
+  let press = null;
+  canvas.parentElement.addEventListener("pointerdown", e => {
+    if (reduceMotion || e.button > 0 || e.target.closest("a, button")) return;
+    press = {x: e.clientX, y: e.clientY, touch: e.pointerType === "touch"};
+  });
+  addEventListener("pointercancel", () => { press = null; });
+  addEventListener("pointerup", e => {
+    if (!press) return;
+    const p = press; press = null;
+    const r = canvas.getBoundingClientRect();
+    const z0 = toBody(p.x - r.left, p.y - r.top);
+    if (!zetaOf(z0)) return;
+    const dragPx = Math.hypot(e.clientX - p.x, e.clientY - p.y);
+    touched = true;
+    ring(z0);
+    if (dragPx < DRAG_MIN_PX || p.touch) {
+      addVortex(z0);
+    } else {
+      const z1 = toBody(e.clientX - r.left, e.clientY - r.top);
+      const len = Math.hypot(z1.re - z0.re, z1.im - z0.im), d = {re: (z1.re - z0.re) / len, im: (z1.im - z0.im) / len};
+      const speed = Math.min(GUST_SPEED_MAX, Math.max(GUST_SPEED_MIN, GUST_SPEED_PER_CHORD * len / CHORD));
+      addGust(z0, d, speed);
+    }
+  });
 
   let resizeTimer;
   addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { resize(); if (reduceMotion) still(); }, 150); });
