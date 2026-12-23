@@ -44,6 +44,32 @@
 .fpl .fpx-ui{margin:0 0 26px}
 .legend .ramp{width:72px;height:8px;border-radius:0;background:linear-gradient(to right,#a8c5e8,#3a7ecd,#0c2d60)}
 @media (max-width:700px){.fpl{grid-template-columns:minmax(0,1fr)}}
+/* results tables and the two validation charts (assets/fp-validation.js) */
+.sub-h{font-size:1.2rem;margin:48px 0 14px}
+.tbl-wrap{margin:0 0 12px}
+.tbl small{display:block;font-size:.8rem;color:var(--fg-3)}
+.tbl tr > :last-child{padding-right:0}
+.tbl.folds .num{text-align:left}
+.tbl td.wrap-ok{white-space:normal}
+.tbl-note{margin:0;max-width:46em;font-size:.92rem;color:var(--fg-2)}
+.stats.headline{grid-template-columns:minmax(0,1.9fr) repeat(3,minmax(0,1fr));align-items:baseline}
+.stats.headline div:first-child b{font-size:clamp(4rem,9vw,7.5rem)}
+#fp-errors .chart svg,#fp-drag .chart svg{outline-offset:4px;touch-action:pan-y}
+#fp-errors .tip,#fp-drag .tip{width:max-content;font-variant-numeric:tabular-nums}
+#fp-errors .tip svg{width:190px;height:58px;margin:0 auto 6px}
+.fpd{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px clamp(24px,3vw,48px);align-items:center}
+.fpd-ui{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-bottom:16px;font-family:var(--f-mono);font-size:.76rem;color:var(--fg-2)}
+.fpd-ui button{font:inherit;color:var(--fg-2);background:transparent;border:1px solid var(--line-2);padding:10px 14px;cursor:pointer}
+.fpd-ui button + button{border-left:0}
+.fpd-ui button[aria-pressed="true"]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.fpd-r2 b{font-family:var(--f-display);font-weight:300;font-size:1.6rem;color:var(--fg);margin-left:6px}
+@media (max-width:1000px){.fpd{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){
+  .stats.headline{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stats.headline div:first-child{grid-column:1/-1}
+  .stats.headline div:not(:first-child) b{font-size:1.9rem}
+  .tbl td,.tbl th{padding-right:10px}
+}
 /* the scroll story: one validation aerofoil pinned on the right (assets/fp-story.js) */
 .story .stage{display:flex;align-items:center}
 .story .media{position:relative;width:100%;padding-right:var(--gutter);margin-top:-4vh}
@@ -120,7 +146,7 @@
       <div class="step" data-layer="pred" data-case="1-3"><div>
         <span class="eyebrow">06 · Further cases</span>
         <h3>Three more validation cases</h3>
-        <p>Varying camber, thickness and angle of attack. Mean velocity error over all 160 validation cases: 0.76%.</p>
+        <p>Varying camber, thickness and angle of attack. Mean velocity error over all 160 validation cases: 0.32%.</p>
         <span class="scrub"><i></i></span>
       </div></div>
     </div>
@@ -132,7 +158,7 @@
       <div><dt>Benchmark</dt><dd>FluidsBench AirfRANS</dd></div>
       <div><dt>Data</dt><dd>AirfRANS, 1,000 RANS cases (public)</dd></div>
       <div><dt>Stack</dt><dd>PyTorch · Polars · Pydantic · GPs</dd></div>
-      <div><dt>Compute</dt><dd>Local GPU, Iridis HPC</dd></div>
+      <div><dt>Compute</dt><dd>Kaggle T4 GPU (final training), Iridis HPC (cross-validation)</dd></div>
       <div><dt>Code</dt><dd><a href="https://github.com/Freddie-Ellis/foilprint">GitHub ↗</a></dd></div>
     </dl>
 
@@ -141,7 +167,7 @@
       <div>
         <p class="lead">A panel method gives a rough first guess of the flow. A network, conditioned on a 16 number code for each airfoil, learns the correction at every mesh point.</p>
         <div class="stats">
-          <div><b>-</b><span>FluidsBench score, fold-0 validation</span></div>
+          <div><b>97.92</b><span>FluidsBench score, official test cases</span></div>
           <div><b>16</b><span>numbers per airfoil (z)</span></div>
           <div><b>181k</b><span>mesh points per case</span></div>
           <div><b>1,000</b><span>RANS cases, AirfRANS</span></div>
@@ -163,8 +189,86 @@
       </figure>
     </section>
 
+    <section class="p-sec" id="results">
+      <header><span class="eyebrow">03</span><h2>Results</h2></header>
+      <div>
+        <p class="lead">Submitted to FluidsBench. The score is for the 200 official test cases, from FluidsBench's evaluator, run once on 23 December 2026.</p>
+        <div class="stats headline">
+          <div><b>97.92</b><span>Overall score, test cases</span></div>
+          <div><b>96.33</b><span>Fields</span></div>
+          <div><b>99.08</b><span>Forces</span></div>
+          <div><b>99.93</b><span>Velocity profiles (diagnostic)</span></div>
+        </div>
+
+        <h3 class="sub-h">Errors</h3>
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>Quantity</th><th class="num">Test cases</th><th class="num">Validation, 5-fold mean</th></tr></thead>
+          <tbody>
+            <tr><td>Velocity error</td><td class="num">0.28%</td><td class="num">0.46%</td></tr>
+            <tr><td>Pressure error</td><td class="num">0.57%</td><td class="num">1.48%</td></tr>
+            <tr><td>Surface pressure error</td><td class="num">0.64%</td><td class="num">0.96%</td></tr>
+            <tr><td>Wall shear error</td><td class="num">0.92%</td><td class="num">1.21%</td></tr>
+            <tr><td>Lift coefficient R²</td><td class="num">0.9999</td><td class="num">0.99996</td></tr>
+            <tr><td>Drag coefficient R²</td><td class="num">0.985</td><td class="num">0.909</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tbl-note">FluidsBench's own error measures. The validation column is before the drag projection, which raises its drag R² to 0.917.</p>
+
+        <h3 class="sub-h">Validation score by fold</h3>
+        <div class="tbl-wrap"><table class="tbl folds">
+          <thead><tr><th class="num">Fold 0</th><th class="num">Fold 1</th><th class="num">Fold 2</th><th class="num">Fold 3</th><th class="num">Fold 4</th><th class="num">Mean</th></tr></thead>
+          <tbody><tr><td class="num">97.4</td><td class="num">97.5</td><td class="num">97.8</td><td class="num">97.8</td><td class="num">87.1</td><td class="num"><strong>95.5</strong></td></tr></tbody>
+        </table></div>
+        <p class="tbl-note">FluidsBench validation scores from 5-fold cross-validation on the 800 training cases, with the drag projection on. Four of the five folds score between 97.4 and 97.8. The fifth scores 87.1, so the mean hides a wide spread.</p>
+
+        <figure class="fig" id="fp-errors">
+          <h3 class="sub-h">Validation error by aerofoil</h3>
+          <div class="chart"><svg tabindex="0" role="img" aria-label="Pressure error against angle of attack for 640 validation aerofoils, on a log scale. The median is 0.50%. Two thin aerofoils at -4.4 degrees are at 422% and 231%."></svg><div class="tip" role="status"></div></div>
+          <figcaption>640 aerofoils, four of the five folds, each predicted by a model that did not train on it. The median pressure error is 0.50%, but two aerofoils are at 422% and 231%. Both are thin and at −4.4°. In the CFD the flow separates from the leading edge, which looks like thin-aerofoil stall, and the model predicts attached flow. Those two alone lower the fold 4 score from 98.4 to 87.1.</figcaption>
+        </figure>
+
+        <h3 class="sub-h">Cost</h3>
+        <div class="tbl-wrap"><table class="tbl">
+          <tbody>
+            <tr><td>Final training, one Tesla T4<small>Shape encoder 33 s, flow network 1.89 h</small></td><td class="num">1.90 h</td></tr>
+            <tr><td>Prediction, laptop (NVIDIA T500)</td><td class="num">1.90 s per case</td></tr>
+            <tr><td>Parameters<small>0.80 million of them in the flow network</small></td><td class="num">1.08 million</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tbl-note">The final model was trained on all 800 official training cases, with settings chosen by the 5-fold cross-validation. The cross-validation ran separately on Iridis CPUs and is not included in the 1.90 h.</p>
+      </div>
+    </section>
+
     <section class="p-sec">
-      <header><span class="eyebrow">03</span><h2>The shape latent</h2></header>
+      <header><span class="eyebrow">04</span><h2>The drag correction</h2></header>
+      <figure class="fig" id="fp-drag" style="margin-top:0">
+        <div class="fpd">
+          <div>
+            <div class="fpd-ui">
+              <div role="group" aria-label="Drag shown"><button type="button" data-state="off" aria-pressed="true">Network only</button><button type="button" data-state="on" aria-pressed="false">Corrected</button></div>
+              <span class="fpd-r2" aria-live="polite">Drag R² <b>0.93</b></span>
+            </div>
+            <div class="chart"><svg tabindex="0" role="img" aria-label="Predicted against CFD drag coefficient for the 160 fold-1 validation aerofoils. The correction raises drag R squared from 0.93 to 0.99."></svg><div class="tip" role="status"></div></div>
+          </div>
+          <div>
+            <div class="tbl-wrap" style="margin-top:0"><table class="tbl">
+              <thead><tr><th>Run</th><th class="num">Training</th><th class="num">Validation score</th></tr></thead>
+              <tbody>
+                <tr><td>Short run</td><td class="num">26 min</td><td class="num">87.7</td></tr>
+                <tr><td>Short run + drag GP</td><td class="num wrap-ok">26 min + 2 to 3 min</td><td class="num">91.0</td></tr>
+                <tr><td>Long run</td><td class="num">3.75 h</td><td class="num">91.5</td></tr>
+                <tr><td>Long run + drag GP</td><td class="num wrap-ok">3.75 h + 2 to 3 min</td><td class="num">94.9</td></tr>
+              </tbody>
+            </table></div>
+            <p class="tbl-note">Validation scores on fold 0. On an earlier version, a drag correction that fits in two to three minutes recovered most of the score that six times more training did. It corrects drag only, while longer training improved the flow field.</p>
+          </div>
+        </div>
+        <figcaption>The 160 fold-1 validation aerofoils, from a variant with 15% wall points instead of the final 10%. Fold 1 is where the correction helped most: in 13 of the 20 cross-validation runs it lowered the score, by up to 0.45 points.</figcaption>
+      </figure>
+    </section>
+
+    <section class="p-sec">
+      <header><span class="eyebrow">05</span><h2>The shape latent</h2></header>
       <div>
         <figure class="fig" id="fp-latent" style="margin-top:0">
           <div class="legend"><span>Maximum camber 0%<i class="ramp"></i>7%</span></div>
@@ -183,7 +287,7 @@
     </section>
 
     <section class="p-sec">
-      <header><span class="eyebrow">04</span><h2>Explore the model</h2></header>
+      <header><span class="eyebrow">06</span><h2>Explore the model</h2></header>
       <div>
         <figure class="fig" id="fp-explorer" style="margin-top:0">
           <div class="legend"><span><i style="background:#e2501f"></i>Model</span><span><i style="background:#8a8f97"></i>Panel method</span></div>
@@ -194,17 +298,15 @@
             <label for="fpx-camber">Camber</label><input type="range" id="fpx-camber" min="0" step="1" value="1"><output for="fpx-camber"></output>
             <label for="fpx-re">Reynolds number</label><input type="range" id="fpx-re" min="0" step="1" value="1"><output for="fpx-re"></output>
           </div>
-          <figcaption>Wall pressure from the fold-0 model (run 19) for NACA 4-digit aerofoils within the AirfRANS range, against the 300 panel inviscid solution it takes as its prior. Maximum camber sits at 40% chord. There is no CFD for most of these shapes, so the model curve is a prediction. Over the 160 fold-0 validation cases the model's wall pressure is 1.4% from the CFD (relative L2), against 20.5% for the panel method alone.</figcaption>
+          <figcaption>Wall pressure from the final model for NACA 4-digit aerofoils within the AirfRANS range, against the 300 panel inviscid solution it takes as its prior. Precalculated for 1,140 combinations of the four sliders. Maximum camber sits at 40% chord. There is no CFD for most of these shapes, so the model curve is a prediction. In cross-validation, the same setup's wall pressure was 0.70% from the CFD over the 160 fold-0 cases (relative L2), against 20.5% for the panel method alone.</figcaption>
         </figure>
       </div>
     </section>
 
     <section class="p-sec">
-      <header><span class="eyebrow">05</span><h2>Next</h2></header>
+      <header><span class="eyebrow">07</span><h2>Next</h2></header>
       <ul class="plain-list">
-        <li>Longer training and a bigger network on Iridis</li>
         <li>The angle of attack extrapolation split</li>
-        <li>One run of the official evaluation, on the final model</li>
       </ul>
     </section>
 
@@ -315,6 +417,8 @@
   }).observe(canvas);
 })();
 </script>
+<script src="../assets/data/foilprint-validation.js"></script>
+<script src="../assets/fp-validation.js"></script>
 <script src="../assets/data/foilprint-explorer.js"></script>
 <script src="../assets/fp-explorer.js"></script>
 <script src="../assets/data/foilprint-latent.js"></script>

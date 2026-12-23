@@ -1,4 +1,4 @@
-"""Velocity fields behind the homepage foilprint card: run 19's |U|/U for eight NACA 4-digit shapes at
+"""Velocity fields behind the homepage foilprint card: the final model's |U|/U for eight NACA 4-digit shapes at
 alpha 6 deg, Re 4M, on a regular grid around each foil, written to assets/data/foilprint-card-fields.js
 (uint8, |U|/U = value / 160). The grid points are built from the NACA outline, as foilprint_wall_predict does
 for the wall, so the shapes need no CFD mesh. Set FOILPRINT_REPO to the foilprint repo."""

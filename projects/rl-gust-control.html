@@ -66,6 +66,17 @@
 .apps span{font-size:.9rem;color:var(--fg-2);line-height:1.45}
 .apps.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:760px){.apps,.apps.two{grid-template-columns:minmax(0,1fr)}}
+/* mesh sections (assets/mesh-sections.js) */
+#mesh-sec canvas{display:block;width:100%;aspect-ratio:16/9}
+#mesh-sec .sec-tabs,#mesh-sec .sec-ui,#mesh-sec .sec-stops{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#mesh-sec .sec-tabs{margin-bottom:12px}
+#mesh-sec .sec-ui{gap:12px 22px;margin-top:14px}
+#mesh-sec button,#mesh-sec label{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.06em;color:var(--fg-2)}
+#mesh-sec button{background:none;border:1px solid var(--line-2);padding:6px 12px;cursor:pointer}
+#mesh-sec button:hover{border-color:var(--fg)}
+#mesh-sec .sec-tabs button[aria-pressed=true],#mesh-sec .sec-stops button[aria-pressed=true]{color:var(--bg);background:var(--fg);border-color:var(--fg)}
+#mesh-sec label{display:flex;gap:8px;align-items:center;cursor:pointer}
+#mesh-sec input{accent-color:var(--accent)}
 /* tap map */
 .steps.compact.three{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:24px}
 @media (max-width:760px){.steps.compact.three{grid-template-columns:minmax(0,1fr)}}
@@ -227,6 +238,24 @@
           <li class="planned"><b>06 PLANNED</b><span>Dataset → pressure autoencoder</span></li>
         </ol>
         <p style="margin:12px 0 0;color:var(--fg-2);font-size:.95rem">CFD by Isaac Emery.</p>
+        <h3 style="margin:36px 0 0">A mesh for every deflection</h3>
+        <p style="margin:10px 0 0;color:var(--fg-2)">Each set of deflections is meshed automatically. The control surfaces are turned about their hinges, the bodies are merged into one closed skin, and snappyHexMesh builds a new mesh of 4.6 to 5.1 million cells around it.</p>
+        <figure class="fig">
+          <div class="frame"><video src="../assets/media/rlgc-remesh.mp4" poster="../assets/media/rlgc-remesh.jpg" autoplay muted loop playsinline preload="metadata"
+            aria-label="The UAV's splitters, trailing edge flaps, wingtips and leading edge flaps deflect in turn; at each setting the surface mesh is redrawn and the wall pressure coefficient appears"></video></div>
+          <figcaption>Splitters, inboard flaps, outboard flaps, wingtips and leading edge flaps deflected in turn, on both sides. At each setting the surface mesh of that case is shown, then its wall C<sub>p</sub> from −3 (red) to 1 (blue). α = 9°, zero sideslip.</figcaption>
+        </figure>
+        <figure class="fig" id="mesh-sec">
+          <div class="sec-tabs" role="group" aria-label="Control surface"></div>
+          <div class="frame"><canvas role="img" aria-label="Volume mesh on a spanwise section through the selected control surface, at the selected deflection"></canvas></div>
+          <div class="sec-ui">
+            <button type="button" class="sec-play" aria-pressed="false">Play</button>
+            <div class="sec-stops" role="group" aria-label="Deflection"></div>
+            <label class="sec-flow"><input type="checkbox"> Flow |U|</label>
+          </div>
+          <div class="tap-ro"><span>Deflection <b data-ro="deg"></b></span><span>Section y <b data-ro="y"></b></span><span>Whole mesh <b data-ro="cells"></b></span></div>
+          <figcaption>Section through the volume mesh, with the moving surface in orange. Cells are 3 mm near the wing and 0.75 to 1.5 mm at its surface, with five prism layers on the wall. Flow: blue is slower than the 20 m/s free stream, orange faster. α = 9°, zero sideslip; the starboard surface alone is deflected, except the splitters, which open on both sides.</figcaption>
+        </figure>
         <figure class="fig">
           <div class="frame"><video src="../assets/media/rlgc-sweep-top.mp4" poster="../assets/media/rlgc-sweep-top.jpg" autoplay muted loop playsinline preload="metadata"
             aria-label="Upper surface pressure coefficient on the UAV as the angle of attack sweeps from 0 to 25 degrees and back"></video></div>
@@ -360,5 +389,7 @@
 <script src="../assets/wing-viewer.js"></script>
 <script src="../assets/wing-story.js"></script>
 <script src="../assets/tap-map.js"></script>
+<script src="../assets/data/rlgc-sections.js"></script>
+<script src="../assets/mesh-sections.js"></script>
 </body>
 </html>

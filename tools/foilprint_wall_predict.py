@@ -1,8 +1,10 @@
-"""Wall-only foilprint prediction for any NACA 4-digit shape: geometry -> panel prior -> run 19 -> wall Cp.
+"""Wall-only foilprint prediction for any NACA 4-digit shape: geometry -> panel prior -> the final model -> wall Cp.
 
 Builds the network's wall-point inputs from the NACA outline (the generator AirfRANS used for its meshes) instead
-of a CFD mesh, so it runs on shapes with no CFD. Checked on fold-0 validation cases: within 1-2% of the full-mesh
-prediction at N_SIDE = 500, the difference coming from where the wall points sit.
+of a CFD mesh, so it runs on shapes with no CFD. The final model is the one submitted to FluidsBench, trained on all
+800 official training cases, so never compare it with CFD here: use a cross-validation model for that. The wall-only
+route was checked with an earlier fold-0 model on its validation cases: within 1-2% of the full-mesh prediction at
+N_SIDE = 500, the difference coming from where the wall points sit.
 Set FOILPRINT_REPO to the foilprint repo."""
 import os, sys, math
 from pathlib import Path
@@ -13,8 +15,8 @@ import numpy as np, torch
 from foilprint import train_flow as tf, flow_data as fd, geometry, naming
 from foilprint.models.flow import FiLMFlowNet
 from foilprint.train_shape import shape_arrays  # noqa
-RUN = ROOT / "runs/flow/full-fold0-panels300/fold0"
-ENC = ROOT / "runs/shape_ae/full-20261211-183501/cand1/fold0/model.pt"
+RUN = ROOT / "runs/flow/full-sweep2/final-gpu/wall-share-0.1"
+ENC = RUN / "shape_encoder.pt"
 state = torch.load(RUN / "model.pt", map_location="cpu", weights_only=False)
 cfg = tf.FlowTrainConfig.from_saved(state["config"]); norm = tf.FlowNorm.from_dict(state["norm"]); cols = tf.model_columns(cfg, norm)
 enc_model, enc_state = tf.load_encoder(ENC, torch.device("cpu"))

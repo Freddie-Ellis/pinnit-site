@@ -1,4 +1,4 @@
-"""Runs foilprint's best fold-0 model (run 19, 300-panel prior) on a few fold-0 validation aerofoils and saves
+"""Runs foilprint's fold-0 cross-validation model (sweep full-sweep2, wall-share-0.1) on a few fold-0 validation aerofoils and saves
 the fields the scroll story on the foilprint page shows: the wall-law panel prior, the model's prediction and the
 CFD, all as u/U, v/U, Cp on the case's mesh points.
 
@@ -20,8 +20,8 @@ import torch  # noqa: E402
 from foilprint import train_flow as tf  # noqa: E402
 from foilprint.models.flow import FiLMFlowNet  # noqa: E402
 
-RUN = ROOT / "runs/flow/full-fold0-panels300/fold0"
-ENCODER = ROOT / "runs/shape_ae/full-20261211-183501/cand1/fold0/model.pt"   # the run's own fold-0 encoder
+RUN = ROOT / "runs/flow/full-sweep2/wall-share-0.1/fold0"
+ENCODER = ROOT / "runs/shape_ae/full-hpc/cand0/fold0/model.pt"   # this model's own encoder; another gives wrong fields silently
 
 
 def main(out_dir: Path, names: list[str]) -> None:
