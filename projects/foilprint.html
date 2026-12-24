@@ -44,7 +44,7 @@
 .fpl .fpx-ui{margin:0 0 26px}
 .legend .ramp{width:72px;height:8px;border-radius:0;background:linear-gradient(to right,#a8c5e8,#3a7ecd,#0c2d60)}
 @media (max-width:700px){.fpl{grid-template-columns:minmax(0,1fr)}}
-/* results tables and the two validation charts (assets/fp-validation.js) */
+/* results tables and the three per-airfoil charts (assets/fp-validation.js) */
 .sub-h{font-size:1.2rem;margin:48px 0 14px}
 .tbl-wrap{margin:0 0 12px}
 .tbl small{display:block;font-size:.8rem;color:var(--fg-3)}
@@ -54,14 +54,26 @@
 .tbl-note{margin:0;max-width:46em;font-size:.92rem;color:var(--fg-2)}
 .stats.headline{grid-template-columns:minmax(0,1.9fr) repeat(3,minmax(0,1fr));align-items:baseline}
 .stats.headline div:first-child b{font-size:clamp(4rem,9vw,7.5rem)}
-#fp-errors .chart svg,#fp-drag .chart svg{outline-offset:4px;touch-action:pan-y}
-#fp-errors .tip,#fp-drag .tip{width:max-content;font-variant-numeric:tabular-nums}
-#fp-errors .tip svg{width:190px;height:58px;margin:0 auto 6px}
+#fp-errors .chart svg,#fp-cases .chart svg,#fp-drag .chart svg{outline-offset:4px;touch-action:pan-y}
+#fp-errors .tip,#fp-cases .tip,#fp-drag .tip{width:max-content;font-variant-numeric:tabular-nums}
+#fp-cases .tip svg{width:190px;height:58px;margin:0 auto 6px}
 .fpd{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px clamp(24px,3vw,48px);align-items:center}
 .fpd-ui{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-bottom:16px;font-family:var(--f-mono);font-size:.76rem;color:var(--fg-2)}
 .fpd-ui button{font:inherit;color:var(--fg-2);background:transparent;border:1px solid var(--line-2);padding:10px 14px;cursor:pointer}
 .fpd-ui button + button{border-left:0}
 .fpd-ui button[aria-pressed="true"]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.fpd-r2{display:flex;flex-wrap:wrap;gap:4px 22px}
+.tbl.duel td.num{color:var(--fg-3);padding-right:10px}
+.tbl.duel{table-layout:fixed}
+.tbl.duel thead th:not(:first-child){width:31%;padding-right:10px}
+.tbl.duel .group th{padding:26px 0 8px;font-family:var(--f-display);font-size:.95rem;letter-spacing:0;text-transform:none;color:var(--fg)}
+.tbl.duel td.best{color:var(--fg);font-weight:500;background:rgba(226,80,31,.09)}
+.hbars{list-style:none;margin:0;padding:0}
+.hbars li{display:grid;grid-template-columns:minmax(0,1fr) 4.5em 6em;gap:8px 12px;align-items:baseline;padding:14px 0 0;font-size:.92rem;color:var(--fg-2)}
+.hbars b{font-family:var(--f-mono);font-weight:400;color:var(--fg);text-align:right;font-variant-numeric:tabular-nums}
+.hbars i{grid-column:1/-1;height:14px;background:linear-gradient(var(--data),var(--data)) 0 0/var(--v) 100% no-repeat,var(--bg-3)}
+.hbars .head{padding:0}
+.hbars .head b{font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-3)}
 .fpd-r2 b{font-family:var(--f-display);font-weight:300;font-size:1.6rem;color:var(--fg);margin-left:6px}
 @media (max-width:1000px){.fpd{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:700px){
@@ -70,7 +82,7 @@
   .stats.headline div:not(:first-child) b{font-size:1.9rem}
   .tbl td,.tbl th{padding-right:10px}
 }
-/* the scroll story: one validation aerofoil pinned on the right (assets/fp-story.js) */
+/* the scroll story: one validation airfoil pinned on the right (assets/fp-story.js) */
 .story .stage{display:flex;align-items:center}
 .story .media{position:relative;width:100%;padding-right:var(--gutter);margin-top:-4vh}
 .story .layers{position:relative;aspect-ratio:2/1;background:var(--bg)}   /* the sticky stage is its own stacking context */
@@ -95,7 +107,7 @@
 
 <main>
   <section class="p-hero dark">
-    <canvas id="hero-cp" aria-label="Surface pressure on a NACA 2412 aerofoil from a panel method, sweeping through angle of attack"></canvas>
+    <canvas id="hero-cp" aria-label="Surface pressure on a NACA 2412 airfoil from a panel method, sweeping through angle of attack"></canvas>
     <span class="figcap">Hess–Smith panel method on a NACA 2412: surface C<sub>p</sub> along the chord, upper surface orange, lower blue. foilprint's physics prior starts from the same method.</span>
     <div class="wrap">
       <span class="eyebrow">Project P/04 · Surrogate modelling</span>
@@ -115,7 +127,7 @@
     <div class="steps-col">
       <div class="step" data-layer="foil" data-case="0"><div>
         <span class="eyebrow">01 · Input</span>
-        <h3>A held out aerofoil</h3>
+        <h3>A held out airfoil</h3>
         <p>A fold-0 validation case, excluded from training. The model is given the geometry, the angle of attack and the Reynolds number.</p>
       </div></div>
       <div class="step" data-layer="prior" data-case="0"><div>
@@ -167,10 +179,10 @@
       <div>
         <p class="lead">A panel method gives a rough first guess of the flow. A network, conditioned on a 16 number code for each airfoil, learns the correction at every mesh point.</p>
         <div class="stats">
-          <div><b>97.92</b><span>FluidsBench score, official test cases</span></div>
+          <div><b>97.92</b><span>Official test score, 800 training airfoils</span></div>
+          <div><b>96.00</b><span>Official test score, 200 training airfoils</span></div>
           <div><b>16</b><span>numbers per airfoil (z)</span></div>
           <div><b>181k</b><span>mesh points per case</span></div>
-          <div><b>1,000</b><span>RANS cases, AirfRANS</span></div>
         </div>
       </div>
     </section>
@@ -192,7 +204,7 @@
     <section class="p-sec" id="results">
       <header><span class="eyebrow">03</span><h2>Results</h2></header>
       <div>
-        <p class="lead">Submitted to FluidsBench. The score is for the 200 official test cases, from FluidsBench's evaluator, run once on 23 December 2026.</p>
+        <p class="lead">Submitted to FluidsBench, full split (800 training cases). The score is for the 200 official test cases, from FluidsBench's evaluator, run once on 23 December 2026.</p>
         <div class="stats headline">
           <div><b>97.92</b><span>Overall score, test cases</span></div>
           <div><b>96.33</b><span>Fields</span></div>
@@ -222,9 +234,15 @@
         <p class="tbl-note">FluidsBench validation scores from 5-fold cross-validation on the 800 training cases, with the drag projection on. Four of the five folds score between 97.4 and 97.8. The fifth scores 87.1, so the mean hides a wide spread.</p>
 
         <figure class="fig" id="fp-errors">
-          <h3 class="sub-h">Validation error by aerofoil</h3>
-          <div class="chart"><svg tabindex="0" role="img" aria-label="Pressure error against angle of attack for 640 validation aerofoils, on a log scale. The median is 0.50%. Two thin aerofoils at -4.4 degrees are at 422% and 231%."></svg><div class="tip" role="status"></div></div>
-          <figcaption>640 aerofoils, four of the five folds, each predicted by a model that did not train on it. The median pressure error is 0.50%, but two aerofoils are at 422% and 231%. Both are thin and at −4.4°. In the CFD the flow separates from the leading edge, which looks like thin-aerofoil stall, and the model predicts attached flow. Those two alone lower the fold 4 score from 98.4 to 87.1.</figcaption>
+          <h3 class="sub-h">Test error by airfoil</h3>
+          <div class="chart"><svg tabindex="0" role="img" aria-label="Distribution of pressure error over the 200 official test airfoils, on a log axis, for the two final models. Full, 800 training airfoils: median 0.49%, largest 5.90%. Scarce, 200 training airfoils: median 0.82%, largest 10.25%."></svg><div class="tip" role="status"></div></div>
+          <figcaption>Pressure error of the final models on the 200 official test airfoils, one dot each. Full is the model above and scarce is the one in section 05. The dashed lines mark the medians. Three airfoils are above 2% for full and 25 for scarce. The means are 0.57% and 1.19%.</figcaption>
+        </figure>
+
+        <figure class="fig" id="fp-cases">
+          <h3 class="sub-h">Explore the validation airfoils</h3>
+          <div class="chart"><svg tabindex="0" role="img" aria-label="Pressure error against angle of attack for 640 validation airfoils, on a log scale. The median is 0.50%. Two thin airfoils at -4.4 degrees are at 422% and 231%."></svg><div class="tip" role="status"></div></div>
+          <figcaption>These are the cross-validation models, not the final model. Each airfoil was predicted by a model that did not train on it. 640 airfoils, four of the five folds. The median pressure error is 0.50%, but two airfoils are at 422% and 231%. Both are thin and at −4.4°. In the CFD the flow separates from the leading edge, which looks like thin-airfoil stall, and the model predicts attached flow. Those two alone lower the fold 4 score from 98.4 to 87.1.</figcaption>
         </figure>
 
         <h3 class="sub-h">Cost</h3>
@@ -241,70 +259,112 @@
 
     <section class="p-sec">
       <header><span class="eyebrow">04</span><h2>The drag correction</h2></header>
-      <figure class="fig" id="fp-drag" style="margin-top:0">
+      <div>
+      <p class="lead">A Gaussian process predicts each airfoil's drag, and the wall pressure is nudged to match. On validation airfoils this cuts the median drag error from 0.00014 to 0.00005. Drag R² barely changes, and two separated airfoils account for most of its shortfall.</p>
+      <figure class="fig" id="fp-drag">
         <div class="fpd">
           <div>
             <div class="fpd-ui">
               <div role="group" aria-label="Drag shown"><button type="button" data-state="off" aria-pressed="true">Network only</button><button type="button" data-state="on" aria-pressed="false">Corrected</button></div>
-              <span class="fpd-r2" aria-live="polite">Drag R² <b>0.93</b></span>
+              <span class="fpd-r2" aria-live="polite"><span>Median error <b>0.00014</b></span><span>Drag R² <b>0.88</b></span></span>
             </div>
-            <div class="chart"><svg tabindex="0" role="img" aria-label="Predicted against CFD drag coefficient for the 160 fold-1 validation aerofoils. The correction raises drag R squared from 0.93 to 0.99."></svg><div class="tip" role="status"></div></div>
+            <div class="chart"><svg tabindex="0" role="img" aria-label="Predicted against CFD drag coefficient for 640 validation airfoils. The correction lowers the median error from 0.00014 to 0.00005, while drag R squared goes from 0.88 to 0.87. Two airfoils that separate in the CFD are predicted far too low either way."></svg><div class="tip" role="status"></div></div>
           </div>
           <div>
             <div class="tbl-wrap" style="margin-top:0"><table class="tbl">
-              <thead><tr><th>Run</th><th class="num">Training</th><th class="num">Validation score</th></tr></thead>
+              <thead><tr><th>Drag R², validation</th><th class="num">Network only</th><th class="num">Corrected</th></tr></thead>
               <tbody>
-                <tr><td>Short run</td><td class="num">26 min</td><td class="num">87.7</td></tr>
-                <tr><td>Short run + drag GP</td><td class="num wrap-ok">26 min + 2 to 3 min</td><td class="num">91.0</td></tr>
-                <tr><td>Long run</td><td class="num">3.75 h</td><td class="num">91.5</td></tr>
-                <tr><td>Long run + drag GP</td><td class="num wrap-ok">3.75 h + 2 to 3 min</td><td class="num">94.9</td></tr>
+                <tr><td>Fold 0</td><td class="num">0.987</td><td class="num">0.967</td></tr>
+                <tr><td>Fold 1</td><td class="num">0.910</td><td class="num">0.993</td></tr>
+                <tr><td>Fold 2</td><td class="num">0.983</td><td class="num">0.989</td></tr>
+                <tr><td>Fold 3</td><td class="num">0.992</td><td class="num">0.984</td></tr>
+                <tr><td>Fold 4</td><td class="num">0.672</td><td class="num">0.651</td></tr>
+                <tr><td>Mean</td><td class="num">0.909</td><td class="num">0.917</td></tr>
               </tbody>
             </table></div>
-            <p class="tbl-note">Validation scores on fold 0. On an earlier version, a drag correction that fits in two to three minutes recovered most of the score that six times more training did. It corrects drag only, while longer training improved the flow field.</p>
+            <p class="tbl-note">The correction brings most airfoils closer to the CFD, but it does not help every fold. It mattered most on fold 1. It cannot fix the two separated airfoils in fold 4, because the drag GP misses them too.</p>
           </div>
         </div>
-        <figcaption>The 160 fold-1 validation aerofoils, from a variant with 15% wall points instead of the final 10%. Fold 1 is where the correction helped most: in 13 of the 20 cross-validation runs it lowered the score, by up to 0.45 points.</figcaption>
+        <figcaption>The full model's settings in 5-fold cross-validation, each airfoil predicted by a model that did not train on it. The chart shows 640 airfoils, four of the five folds. The final model itself trained on all 800, so it has no held out airfoils here. In 13 of the 20 cross-validation runs, over four settings, the correction lowered the score, by up to 0.45 points.</figcaption>
       </figure>
+      </div>
     </section>
 
-    <section class="p-sec">
-      <header><span class="eyebrow">05</span><h2>The shape latent</h2></header>
+    <section class="p-sec" id="scarce">
+      <header><span class="eyebrow">05</span><h2>A quarter of the data</h2></header>
       <div>
-        <figure class="fig" id="fp-latent" style="margin-top:0">
-          <div class="legend"><span>Maximum camber 0%<i class="ramp"></i>7%</span></div>
-          <div class="fpl">
-            <svg class="fpl-map" role="group" aria-label="Map of the training aerofoils in the first two principal components of z, coloured by maximum camber"></svg>
-            <div>
-              <svg class="fpl-foil" role="img" aria-label="Aerofoil outline decoded from the selected point"></svg>
-              <p class="fpl-ro"></p>
-              <div class="fpx-ui"><label for="fpl-pc3" style="text-transform:none">PC 3 (18%)</label><input type="range" id="fpl-pc3"><output for="fpl-pc3"></output></div>
-              <svg class="fpl-z" role="img" aria-label="The 16 values of z at the selected point"></svg>
-            </div>
+        <p class="lead">Trained on 200 airfoils instead of 800, the model scores 96.00 against 97.92 on the same 200 test cases. It also uses an improved drag correction, and its drag is more accurate.</p>
+        <div class="tbl-wrap" style="margin-top:28px"><table class="tbl duel">
+          <thead><tr><th>Official test results</th><th class="num">Full</th><th class="num">Scarce</th></tr></thead>
+          <tbody>
+            <tr><td>Training airfoils</td><td class="num">800</td><td class="num">200</td></tr>
+            <tr><td>Drag correction</td><td class="num wrap-ok">Original</td><td class="num wrap-ok">Improved: log drag + suction peak</td></tr>
+            <tr class="group"><th colspan="3" scope="rowgroup">Overall and fields</th></tr>
+            <tr><td>Training time, Tesla T4</td><td class="num">1.90 h</td><td class="num best">0.86 h</td></tr>
+            <tr><td>Overall score</td><td class="num best">97.92</td><td class="num">96.00</td></tr>
+            <tr><td>Fields</td><td class="num best">96.33</td><td class="num">92.33</td></tr>
+            <tr class="group"><th colspan="3" scope="rowgroup">Forces and drag (different drag corrections)</th></tr>
+            <tr><td>Forces</td><td class="num">99.08</td><td class="num best">99.54</td></tr>
+            <tr><td>Drag coefficient R²</td><td class="num">0.985</td><td class="num best">0.992</td></tr>
+            <tr><td>Mean drag coefficient error</td><td class="num">0.00019</td><td class="num best">0.00013</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tbl-note">The better result in each row is highlighted. Full and scarce are FluidsBench's names for the two training splits. The flow network is the same design in both. Less data did not make the drag better: the scarce model has a newer drag correction, which the full model has not been tested with yet.</p>
+
+        <figure class="fig" id="fp-drag-fix">
+          <h3 class="sub-h">What the improved drag correction does</h3>
+          <div class="fpd">
+            <ol class="hbars" aria-label="Mean drag R squared and FluidsBench validation score over five validation folds">
+              <li class="head"><span></span><b>Drag R²</b><b>Validation score</b></li>
+              <li><span>Network alone</span><b>0.540</b><b>87.12</b><i style="--v:54.0%"></i></li>
+              <li><span>With the full model's correction</span><b>0.787</b><b>88.99</b><i style="--v:78.7%"></i></li>
+              <li><span>With log drag and the suction peak</span><b>0.863</b><b>90.17</b><i style="--v:86.3%"></i></li>
+            </ol>
+            <p class="tbl-note">One separated airfoil has about four times the typical drag, and it distorted the drag model for the others. Modelling the log of drag and adding the panel method's lowest surface pressure fixed most of that. The separated airfoil itself is still predicted badly when held out.</p>
           </div>
-          <figcaption>Each dot is one of the 640 fold-0 training aerofoils, placed by the first two principal components (PC) of <i>z</i>. The selected point is decoded to an outline, with its 16 values of <i>z</i> below. The first three components hold 90% of the variance in <i>z</i>. The second mainly follows camber and the third thickness. The remaining 13 are averaged from nearby aerofoils.</figcaption>
+          <figcaption>Means over five validation folds of the 200 scarce training airfoils. The bars show drag R² on a scale from 0 to 1. These are validation scores, not official test scores, and the drag steps were chosen on the same folds.</figcaption>
         </figure>
       </div>
     </section>
 
     <section class="p-sec">
-      <header><span class="eyebrow">06</span><h2>Explore the model</h2></header>
+      <header><span class="eyebrow">06</span><h2>The shape latent</h2></header>
+      <div>
+        <figure class="fig" id="fp-latent" style="margin-top:0">
+          <div class="legend"><span>Maximum camber 0%<i class="ramp"></i>7%</span></div>
+          <div class="fpl">
+            <svg class="fpl-map" role="group" aria-label="Map of the training airfoils in the first two principal components of z, coloured by maximum camber"></svg>
+            <div>
+              <svg class="fpl-foil" role="img" aria-label="Airfoil outline decoded from the selected point"></svg>
+              <p class="fpl-ro"></p>
+              <div class="fpx-ui"><label for="fpl-pc3" style="text-transform:none">PC 3 (18%)</label><input type="range" id="fpl-pc3"><output for="fpl-pc3"></output></div>
+              <svg class="fpl-z" role="img" aria-label="The 16 values of z at the selected point"></svg>
+            </div>
+          </div>
+          <figcaption>Each dot is one of the 640 fold-0 training airfoils, placed by the first two principal components (PC) of <i>z</i>. The selected point is decoded to an outline, with its 16 values of <i>z</i> below. The first three components hold 90% of the variance in <i>z</i>. The second mainly follows camber and the third thickness. The remaining 13 are averaged from nearby airfoils.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="p-sec">
+      <header><span class="eyebrow">07</span><h2>Explore the model</h2></header>
       <div>
         <figure class="fig" id="fp-explorer" style="margin-top:0">
           <div class="legend"><span><i style="background:#e2501f"></i>Model</span><span><i style="background:#8a8f97"></i>Panel method</span></div>
-          <div class="chart"><svg role="img" aria-label="Surface pressure coefficient along the chord, upper and lower surfaces, predicted by the model and by the panel method for the aerofoil set with the sliders"></svg><div class="tip" role="status"></div></div>
+          <div class="chart"><svg role="img" aria-label="Surface pressure coefficient along the chord, upper and lower surfaces, predicted by the model and by the panel method for the airfoil set with the sliders"></svg><div class="tip" role="status"></div></div>
           <div class="fpx-ui">
             <label for="fpx-aoa">Angle of attack</label><input type="range" id="fpx-aoa" min="0" step="1" value="10"><output for="fpx-aoa"></output>
             <label for="fpx-thick">Thickness</label><input type="range" id="fpx-thick" min="0" step="1" value="2"><output for="fpx-thick"></output>
             <label for="fpx-camber">Camber</label><input type="range" id="fpx-camber" min="0" step="1" value="1"><output for="fpx-camber"></output>
             <label for="fpx-re">Reynolds number</label><input type="range" id="fpx-re" min="0" step="1" value="1"><output for="fpx-re"></output>
           </div>
-          <figcaption>Wall pressure from the final model for NACA 4-digit aerofoils within the AirfRANS range, against the 300 panel inviscid solution it takes as its prior. Precalculated for 1,140 combinations of the four sliders. Maximum camber sits at 40% chord. There is no CFD for most of these shapes, so the model curve is a prediction. In cross-validation, the same setup's wall pressure was 0.70% from the CFD over the 160 fold-0 cases (relative L2), against 20.5% for the panel method alone.</figcaption>
+          <figcaption>Wall pressure from the final model for NACA 4-digit airfoils within the AirfRANS range, against the 300 panel inviscid solution it takes as its prior. Precalculated for 1,140 combinations of the four sliders. Maximum camber sits at 40% chord. There is no CFD for most of these shapes, so the model curve is a prediction. In cross-validation, the same setup's wall pressure was 0.70% from the CFD over the 160 fold-0 cases (relative L2), against 20.5% for the panel method alone.</figcaption>
         </figure>
       </div>
     </section>
 
     <section class="p-sec">
-      <header><span class="eyebrow">07</span><h2>Next</h2></header>
+      <header><span class="eyebrow">08</span><h2>Next</h2></header>
       <ul class="plain-list">
         <li>The angle of attack extrapolation split</li>
       </ul>
@@ -331,7 +391,7 @@
 <script src="../assets/fp-story.js"></script>
 <script>
 /* Hero: the Hess–Smith panel method (assets/hess-smith.js) on a NACA 2412, sweeping slowly through angle of attack.
-   Surface C_p is plotted against chord above the aerofoil, -C_p upward (upper surface accent, lower surface blue).
+   Surface C_p is plotted against chord above the airfoil, -C_p upward (upper surface accent, lower surface blue).
    C_L is the inviscid value from the solved circulation. Solved fresh for each frame's angle. */
 (function(){
   // ---- settings ----
@@ -354,7 +414,7 @@
     const narrow = W < 760, [fx, fy] = narrow ? CENTRE_NARROW : CENTRE_WIDE;
     s = W * (narrow ? CHORD_FRAC_NARROW : CHORD_FRAC_WIDE); x0 = W * fx - s / 2; y0 = H * fy;
     // C_p = 0 line and scale: -C_p up to 5 (the inviscid suction peak near alpha 8) fits under the top margin, and
-    // C_p = 1 (stagnation) stays clear of the aerofoil
+    // C_p = 1 (stagnation) stays clear of the airfoil
     kc = (y0 - 0.12 * s - CP_TOP) / 6; zc = CP_TOP + 5 * kc;
   }
 
@@ -373,13 +433,13 @@
     ctx.strokeStyle = "rgba(236,238,241,0.07)";
     for (let k = -6; k <= 6; k++) { const yy = y0 + k * 34; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke(); }
 
-    // the aerofoil
+    // the airfoil
     ctx.beginPath();
     for (let i = 0; i < geom.x.length; i++) { const [x, y] = P(geom.x[i], geom.y[i]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
     ctx.closePath(); ctx.fillStyle = "#14171c"; ctx.fill();
     ctx.strokeStyle = "rgba(236,238,241,0.8)"; ctx.lineWidth = 1; ctx.stroke();
 
-    // surface C_p against chord, above the aerofoil, -C_p upward: upper surface accent, lower surface blue.
+    // surface C_p against chord, above the airfoil, -C_p upward: upper surface accent, lower surface blue.
     // Panels run TE -> lower -> LE -> upper -> TE, so the first N_SIDE are the lower surface.
     const X = x => x0 + x * s, Z = cp => zc + cp * kc;
     const lower = [], upper = [];

@@ -1,19 +1,22 @@
-/* foilprint page: two charts of the cross-validation results, one dot per aerofoil.
-   #fp-errors: pressure error against angle of attack, with the shape and drag of the nearest dot on hover.
-   #fp-drag:   predicted against CFD drag, moving between the network's own drag and the corrected one.
+/* foilprint page: three charts with one dot per aerofoil.
+   #fp-errors: the final models' pressure error on the 200 test aerofoils, full and scarce, stacked along a log axis.
+   #fp-cases:  640 validation aerofoils, pressure error against angle of attack, with the shape and drag of the nearest
+               dot on hover.
+   #fp-drag:   640 validation aerofoils, predicted against CFD drag, moving between the network's own drag and the corrected one.
    Data: assets/data/foilprint-validation.js, from tools/build_foilprint_validation.py. */
 (function () {
   "use strict";
   // ---- settings ----
-  const OUTLIER = 100;                       // % pressure error above which a dot is labelled
-  const ERR_X = [-5, 15], ERR_Y = [0.1, 1000];
-  const DRAG = [0.005, 0.03], DRAG_STEP = 0.005;
+  const ERR = [0.12, 13], ERR_TICKS = [0.2, 0.5, 1, 2, 5, 10];   // pressure error, %
+  const OUTLIER = 100;                       // % pressure error above which a validation dot is labelled
+  const CASE_X = [-5, 15], CASE_Y = [0.1, 1000];
+  const DRAG = [0, 0.05], DRAG_STEP = 0.01, SEPARATED = 0.034;   // the two dots above SEPARATED and far off the line are labelled
   const MOVE_MS = 700;                       // the drag dots' move between the two states
   const HOVER_PX = 40;                       // how near the pointer must be to a dot
 
   const V = window.FOILPRINT_VALIDATION;
-  const errRoot = document.getElementById("fp-errors"), dragRoot = document.getElementById("fp-drag");
-  if (!V || !errRoot || !dragRoot) return;
+  const errRoot = document.getElementById("fp-errors"), caseRoot = document.getElementById("fp-cases"), dragRoot = document.getElementById("fp-drag");
+  if (!V || !errRoot || !caseRoot || !dragRoot) return;
   const NS = "http://www.w3.org/2000/svg", MONO = "IBM Plex Mono, monospace";
   const INK = "#121418", INK3 = "#6f747c", BLUE = "#1f6fd1", ACCENT = "#e2501f", GRID = "rgba(18,20,24,0.09)", PAGE = "#f3f2ee";
   const el = (name, attrs, parent) => { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
@@ -49,14 +52,56 @@
     return hide;
   }
 
-  // ---- 1. pressure error against angle of attack ----
+  // ---- 1. pressure error on the test aerofoils, stacked along a log axis ----
+  const ROWS = [{ key: "full", name: "Full", note: "800 training airfoils" }, { key: "scarce", name: "Scarce", note: "200 training airfoils" }];
+  const pct = (v) => v.toFixed(2) + "%";
+  const median = (e) => (e[e.length / 2 - 1] + e[e.length / 2]) / 2;     // sorted, even count
+  function drawErrors() {
+    const svg = errRoot.querySelector(".chart svg"), W = width(errRoot), M = { l: 8, r: 14, b: 46 }, PW = W - M.l - M.r;
+    const L = Math.log10, span = L(ERR[1]) - L(ERR[0]), X = (v) => M.l + (L(v) - L(ERR[0])) / span * PW;
+    const D = W < 500 ? 5.5 : 8, bins = Math.round(PW / D), step = PW / bins;            // one dot per bin across, stacked upwards
+    const dots = [], rows = ROWS.map((row) => {
+      const e = V.test[row.key], count = new Array(bins).fill(0);
+      const placed = e.map((v) => { const k = Math.floor((X(v) - M.l) / step); return { v, row, x: M.l + (k + 0.5) * step, up: count[k]++ }; });
+      return { ...row, e, placed, tall: Math.max(...count) * D };
+    });
+    let y = 0;
+    for (const r of rows) { r.top = y + 14; r.base = y + 50 + r.tall; y = r.base + 22; }   // name, median label, dots, axis line
+    const bottom = rows[rows.length - 1].base, H = bottom + M.b;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.replaceChildren();
+    for (const v of ERR_TICKS) {
+      el("line", { x1: X(v), x2: X(v), y1: 24, y2: bottom, stroke: GRID }, svg);
+      text(svg, X(v), bottom + 20, `${v}%`, { "text-anchor": "middle" });
+    }
+    text(svg, M.l + PW / 2, H - 6, "Pressure error", { "text-anchor": "middle" });
+    for (const r of rows) {
+      const m = median(r.e), last = r.placed[r.placed.length - 1];
+      const name = el("text", { x: M.l, y: r.top, fill: INK, "font-size": 14, "font-family": "Inter Tight, sans-serif" }, svg);
+      name.textContent = r.name + " ";
+      const note = el("tspan", { fill: INK3, "font-size": 11, "font-family": MONO, dx: 6 }, name); note.textContent = r.note;
+      el("line", { x1: M.l, x2: M.l + PW, y1: r.base, y2: r.base, stroke: "rgba(18,20,24,0.25)" }, svg);
+      for (const d of r.placed) {
+        d.y = r.base - D / 2 - d.up * D;
+        el("circle", { cx: d.x, cy: d.y, r: D / 2 - 0.5, fill: BLUE }, svg);
+        dots.push(d);
+      }
+      el("line", { x1: X(m), x2: X(m), y1: r.base - r.tall - 8, y2: r.base, stroke: INK, "stroke-width": 1.5, "stroke-dasharray": "6 4" }, svg);
+      text(svg, X(m), r.base - r.tall - 14, `Median ${pct(m)}`, { "text-anchor": "middle", fill: INK });
+      text(svg, last.x, last.y - 10, pct(last.v), { "text-anchor": "middle", fill: INK });
+    }
+    hover(errRoot, svg, dots.length, (i) => [dots[i].x, dots[i].y], dots.map((_, i) => i), (tip, i) => {
+      tip.textContent = `Pressure error ${pct(dots[i].v)}`;
+    });
+  }
+
+  // ---- 2. pressure error against angle of attack, validation aerofoils ----
   const E = V.errors, NX = E.xs.length;
   const raw = atob(E.outline), bytes = new Uint8Array(raw.length);
   for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
   const YS = new Int16Array(bytes.buffer);
   const byAngle = Array.from({ length: E.n }, (_, i) => i).sort((a, b) => E.aoa[a] - E.aoa[b]);
-  const pct = (v) => v >= 100 ? v.toFixed(0) + "%" : v.toFixed(2) + "%";
-  const median = (() => { const s = [...E.pErr].sort((a, b) => a - b); return (s[E.n / 2 - 1] + s[E.n / 2]) / 2; })();
+  const pctCase = (v) => v >= 100 ? v.toFixed(0) + "%" : v.toFixed(2) + "%";
+  const caseMedian = median([...E.pErr].sort((a, b) => a - b));
   function foil(parent, i, W) {              // the outline, pitched to its angle of attack about the quarter chord
     const s = W * 0.86, x0 = W * 0.07, H = 58, cy = H / 2, pts = [];
     const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, "aria-hidden": "true" }, parent);
@@ -65,37 +110,37 @@
     el("path", { d: "M" + pts.map(([x, y]) => `${(x0 + x * s).toFixed(1)},${(cy - y * s).toFixed(1)}`).join("L") + "Z", fill: "#c9c6bd", stroke: INK,
       "stroke-width": 1, transform: `rotate(${E.aoa[i]} ${x0 + s / 4} ${cy})` }, svg);
   }
-  function drawErrors() {
-    const svg = errRoot.querySelector(".chart svg"), W = width(errRoot), M = { l: 52, r: 14, t: 12, b: 46 };
+  function drawCases() {
+    const svg = caseRoot.querySelector(".chart svg"), W = width(caseRoot), M = { l: 52, r: 14, t: 12, b: 46 };
     const PW = W - M.l - M.r, PH = Math.round(Math.min(420, Math.max(300, PW * 0.52))), H = M.t + PH + M.b;
-    const X = (a) => M.l + (a - ERR_X[0]) / (ERR_X[1] - ERR_X[0]) * PW;
-    const L = Math.log10, Y = (v) => M.t + (L(ERR_Y[1]) - L(v)) / (L(ERR_Y[1]) - L(ERR_Y[0])) * PH;
+    const X = (a) => M.l + (a - CASE_X[0]) / (CASE_X[1] - CASE_X[0]) * PW;
+    const L = Math.log10, Y = (v) => M.t + (L(CASE_Y[1]) - L(v)) / (L(CASE_Y[1]) - L(CASE_Y[0])) * PH;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.replaceChildren();
-    for (let v = ERR_Y[0]; v <= ERR_Y[1] * 1.01; v *= 10) {
+    for (let v = CASE_Y[0]; v <= CASE_Y[1] * 1.01; v *= 10) {
       el("line", { x1: M.l, x2: M.l + PW, y1: Y(v), y2: Y(v), stroke: GRID }, svg);
       text(svg, M.l - 8, Y(v) + 4, +v.toFixed(1) + "%", { "text-anchor": "end" });
     }
-    for (let a = ERR_X[0]; a <= ERR_X[1]; a += 5) text(svg, X(a), M.t + PH + 20, `${a}°`.replace("-", "−"), { "text-anchor": "middle" });
+    for (let a = CASE_X[0]; a <= CASE_X[1]; a += 5) text(svg, X(a), M.t + PH + 20, `${a}°`.replace("-", "−"), { "text-anchor": "middle" });
     text(svg, M.l + PW / 2, H - 6, "Angle of attack", { "text-anchor": "middle" });
     text(svg, 10, M.t + PH / 2, "Pressure error", { "text-anchor": "middle", transform: `rotate(-90 10 ${M.t + PH / 2})` });
     for (const i of byAngle) {
       const out = E.pErr[i] > OUTLIER;
       el("circle", { cx: X(E.aoa[i]), cy: Y(E.pErr[i]), r: out ? 5 : 3.5, fill: out ? ACCENT : BLUE, "fill-opacity": out ? 1 : 0.5, stroke: PAGE, "stroke-width": out ? 2 : 0.5 }, svg);
-      if (out) text(svg, X(E.aoa[i]) + 12, Y(E.pErr[i]) + 4, `${pct(E.pErr[i])} · ${E.thick[i].toFixed(1)}% thick`, { fill: INK, "font-size": 12 });
+      if (out) text(svg, X(E.aoa[i]) + 12, Y(E.pErr[i]) + 4, `${pctCase(E.pErr[i])} · ${E.thick[i].toFixed(1)}% thick`, { fill: INK, "font-size": 12 });
     }
-    el("line", { x1: M.l, x2: M.l + PW, y1: Y(median), y2: Y(median), stroke: "#4b5059", "stroke-width": 1.5, "stroke-dasharray": "6 4" }, svg);
-    text(svg, M.l + PW, Y(10) - 8, `Dashed: median ${median.toFixed(2)}%`, { "text-anchor": "end", fill: INK });
-    hover(errRoot, svg, E.n, (i) => [X(E.aoa[i]), Y(E.pErr[i])], byAngle, (tip, i) => {
+    el("line", { x1: M.l, x2: M.l + PW, y1: Y(caseMedian), y2: Y(caseMedian), stroke: "#4b5059", "stroke-width": 1.5, "stroke-dasharray": "6 4" }, svg);
+    text(svg, M.l + PW, Y(10) - 8, `Dashed: median ${caseMedian.toFixed(2)}%`, { "text-anchor": "end", fill: INK });
+    hover(caseRoot, svg, E.n, (i) => [X(E.aoa[i]), Y(E.pErr[i])], byAngle, (tip, i) => {
       tip.replaceChildren(); foil(tip, i, 190);
       const add = (tag, s) => { const e = document.createElement(tag); e.textContent = s; tip.appendChild(e); };
       add("small", `${E.digits[i]}-digit NACA, ${E.thick[i].toFixed(1)}% thick, α ${E.aoa[i].toFixed(1)}°`.replace("-", "\u2011").replace("α -", "α −"));
-      add("div", `Pressure error ${pct(E.pErr[i])}`);
+      add("div", `Pressure error ${pctCase(E.pErr[i])}`);
       add("div", `Drag: predicted ${E.cdPred[i].toFixed(4)}, CFD ${E.cdTrue[i].toFixed(4)}`);
     });
   }
 
-  // ---- 2. drag with the correction off and on ----
-  const G = V.drag, buttons = [...dragRoot.querySelectorAll("[data-state]")], r2 = dragRoot.querySelector(".fpd-r2 b");
+  // ---- 3. drag with the correction off and on ----
+  const G = V.drag, buttons = [...dragRoot.querySelectorAll("[data-state]")], [med, r2] = dragRoot.querySelectorAll(".fpd-r2 b");
   const byDrag = Array.from({ length: G.n }, (_, i) => i).sort((a, b) => G.true[a] - G.true[b]);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let t = 0, goal = 0, raf = 0, place = () => {}, hideTip = () => {};
@@ -107,14 +152,16 @@
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.replaceChildren();
     for (let v = DRAG[0]; v <= DRAG[1] + 1e-9; v += DRAG_STEP) {
       el("line", { x1: M.l, x2: M.l + PW, y1: Y(v), y2: Y(v), stroke: GRID }, svg);
-      text(svg, M.l - 8, Y(v) + 4, v.toFixed(3), { "text-anchor": "end" });
-      text(svg, X(v), M.t + PH + 20, v.toFixed(3), { "text-anchor": "middle" });
+      text(svg, M.l - 8, Y(v) + 4, v.toFixed(2), { "text-anchor": "end" });
+      text(svg, X(v), M.t + PH + 20, v.toFixed(2), { "text-anchor": "middle" });
     }
     text(svg, M.l + PW / 2, H - 6, "Drag coefficient, CFD", { "text-anchor": "middle" });
     text(svg, 10, M.t + PH / 2, "Drag coefficient, predicted", { "text-anchor": "middle", transform: `rotate(-90 10 ${M.t + PH / 2})` });
     el("line", { x1: X(DRAG[0]), y1: Y(DRAG[0]), x2: X(DRAG[1]), y2: Y(DRAG[1]), stroke: "#4b5059", "stroke-width": 1.5, "stroke-dasharray": "6 4" }, svg);
-    text(svg, X(0.0255), Y(0.0255) + 26, "Equal", { fill: INK });
-    const dots = byDrag.map((i) => [i, el("circle", { cx: X(G.true[i]), r: 4, fill: BLUE, "fill-opacity": 0.6, stroke: PAGE, "stroke-width": 1 }, svg)]);
+    text(svg, X(0.042), Y(0.042) + 26, "Equal", { fill: INK });
+    const sep = byDrag.filter((i) => G.true[i] > SEPARATED && G.on[i] < SEPARATED / 2);
+    text(svg, M.l + PW, Y(G.on[sep[1]]) - 24, "Separated in the CFD", { "text-anchor": "end", fill: INK });
+    const dots = byDrag.map((i) => [i, el("circle", { cx: X(G.true[i]), r: 3.5, fill: BLUE, "fill-opacity": 0.55, stroke: PAGE, "stroke-width": 0.5 }, svg)]);
     place = () => { for (const [i, d] of dots) d.setAttribute("cy", Y(value(i))); };
     place();
     hideTip = hover(dragRoot, svg, G.n, (i) => [X(G.true[i]), Y(value(i))], byDrag, (tip, i) => {
@@ -127,7 +174,7 @@
   function setState(on) {
     goal = on ? 1 : 0; hideTip();
     for (const b of buttons) b.setAttribute("aria-pressed", String((b.dataset.state === "on") === on));
-    r2.textContent = (on ? G.r2On : G.r2Off).toFixed(2);
+    r2.textContent = (on ? G.r2On : G.r2Off).toFixed(2); med.textContent = (on ? G.medOn : G.medOff).toFixed(5);
     cancelAnimationFrame(raf);
     const from = t, t0 = performance.now();
     const step = (now) => {
@@ -139,7 +186,7 @@
   }
   for (const b of buttons) b.addEventListener("click", () => setState(b.dataset.state === "on"));
 
-  const draw = () => { drawErrors(); drawDrag(); };
+  const draw = () => { drawErrors(); drawCases(); drawDrag(); };
   draw(); setState(false);
   let lastW = innerWidth;
   addEventListener("resize", () => { if (innerWidth !== lastW) { lastW = innerWidth; draw(); } });

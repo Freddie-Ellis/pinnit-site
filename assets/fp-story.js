@@ -23,7 +23,7 @@
   box.setAttribute("role", "img");
 
   const pctf = (v) => (v * 100).toFixed(v < 0.1 ? 2 : 0) + "%";
-  const DESCRIBE = { foil: "the aerofoil", prior: "speed from the prior", corr: "the network's correction",
+  const DESCRIBE = { foil: "the airfoil", prior: "speed from the prior", corr: "the network's correction",
                      pred: "the predicted speed", cfd: "the CFD speed", err: "prediction minus CFD" };
   let shown = { layer: null, k: -1 };
   function show(layer, k) {
@@ -35,7 +35,7 @@
     const c = S.cases[k];
     roCase.innerHTML = `${c.series} NACA, ${c.thick}% thick · α <b>${c.aoa.toFixed(1)}°</b> · Re ${c.re} M`;
     roErr.textContent = layer === "prior" ? pctf(c.priorErr) : (layer === "foil" || layer === "corr") ? "–" : layer === "cfd" ? "–" : pctf(c.predErr);
-    box.setAttribute("aria-label", `${DESCRIBE[layer]}, ${c.series} NACA aerofoil at ${c.aoa.toFixed(1)} degrees`);
+    box.setAttribute("aria-label", `${DESCRIBE[layer]}, ${c.series} NACA airfoil at ${c.aoa.toFixed(1)} degrees`);
     shown = { layer, k };
   }
 
