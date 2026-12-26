@@ -40,7 +40,7 @@
 .fpl-map{cursor:crosshair}
 .fpl-marker{cursor:grab;touch-action:none;outline:none}
 .fpl-marker:focus-visible circle:last-child{stroke:var(--fg)}
-.fpl-ro{margin:4px 0 22px;font-family:var(--f-mono);font-size:.7rem;letter-spacing:.04em;color:var(--fg-2);font-variant-numeric:tabular-nums}
+.fpl-ro{min-height:18px;margin:4px 0 22px;font-family:var(--f-mono);font-size:.7rem;letter-spacing:.04em;color:var(--fg-2);font-variant-numeric:tabular-nums}
 .fpl .fpx-ui{margin:0 0 26px}
 .legend .ramp{width:72px;height:8px;border-radius:0;background:linear-gradient(to right,#a8c5e8,#3a7ecd,#0c2d60)}
 @media (max-width:700px){.fpl{grid-template-columns:minmax(0,1fr)}}
@@ -331,15 +331,15 @@
     <section class="p-sec">
       <header><span class="eyebrow">06</span><h2>The shape latent</h2></header>
       <div>
-        <figure class="fig" id="fp-latent" style="margin-top:0">
+        <figure class="fig" id="fp-latent" data-scripts="../assets/data/foilprint-latent.js ../assets/fp-latent.js" style="margin-top:0">
           <div class="legend"><span>Maximum camber 0%<i class="ramp"></i>7%</span></div>
           <div class="fpl">
-            <svg class="fpl-map" role="group" aria-label="Map of the training airfoils in the first two principal components of z, coloured by maximum camber"></svg>
+            <svg class="fpl-map" viewBox="0 0 460 308.7" role="group" aria-label="Map of the training airfoils in the first two principal components of z, coloured by maximum camber"></svg>
             <div>
-              <svg class="fpl-foil" role="img" aria-label="Airfoil outline decoded from the selected point"></svg>
+              <svg class="fpl-foil" viewBox="0 0 400 116" role="img" aria-label="Airfoil outline decoded from the selected point"></svg>
               <p class="fpl-ro"></p>
               <div class="fpx-ui"><label for="fpl-pc3" style="text-transform:none">PC 3 (18%)</label><input type="range" id="fpl-pc3"><output for="fpl-pc3"></output></div>
-              <svg class="fpl-z" role="img" aria-label="The 16 values of z at the selected point"></svg>
+              <svg class="fpl-z" viewBox="0 0 400 92" role="img" aria-label="The 16 values of z at the selected point"></svg>
             </div>
           </div>
           <figcaption>Each dot is one of the 640 fold-0 training airfoils, placed by the first two principal components (PC) of <i>z</i>. The selected point is decoded to an outline, with its 16 values of <i>z</i> below. The first three components hold 90% of the variance in <i>z</i>. The second mainly follows camber and the third thickness. The remaining 13 are averaged from nearby airfoils.</figcaption>
@@ -350,9 +350,9 @@
     <section class="p-sec">
       <header><span class="eyebrow">07</span><h2>Explore the model</h2></header>
       <div>
-        <figure class="fig" id="fp-explorer" style="margin-top:0">
+        <figure class="fig" id="fp-explorer" data-scripts="../assets/data/foilprint-explorer.js ../assets/fp-explorer.js" style="margin-top:0">
           <div class="legend"><span><i style="background:#e2501f"></i>Model</span><span><i style="background:#8a8f97"></i>Panel method</span></div>
-          <div class="chart"><svg role="img" aria-label="Surface pressure coefficient along the chord, upper and lower surfaces, predicted by the model and by the panel method for the airfoil set with the sliders"></svg><div class="tip" role="status"></div></div>
+          <div class="chart"><svg viewBox="0 0 760 499" role="img" aria-label="Surface pressure coefficient along the chord, upper and lower surfaces, predicted by the model and by the panel method for the airfoil set with the sliders"></svg><div class="tip" role="status"></div></div>
           <div class="fpx-ui">
             <label for="fpx-aoa">Angle of attack</label><input type="range" id="fpx-aoa" min="0" step="1" value="10"><output for="fpx-aoa"></output>
             <label for="fpx-thick">Thickness</label><input type="range" id="fpx-thick" min="0" step="1" value="2"><output for="fpx-thick"></output>
@@ -387,6 +387,7 @@
 </footer>
 
 <script src="../assets/lab.js"></script>
+<script src="../assets/lazy.js"></script>
 <script src="../assets/hess-smith.js"></script>
 <script src="../assets/data/foilprint-story.js"></script>
 <script src="../assets/fp-story.js"></script>
@@ -480,9 +481,5 @@
 </script>
 <script src="../assets/data/foilprint-validation.js"></script>
 <script src="../assets/fp-validation.js"></script>
-<script src="../assets/data/foilprint-explorer.js"></script>
-<script src="../assets/fp-explorer.js"></script>
-<script src="../assets/data/foilprint-latent.js"></script>
-<script src="../assets/fp-latent.js"></script>
 </body>
 </html>

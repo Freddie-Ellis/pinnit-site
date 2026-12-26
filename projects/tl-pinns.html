@@ -105,12 +105,12 @@
     <div class="stage">
       <div class="media">
         <div class="layers">
-          <video data-layer="dns" src="../assets/media/tlpinn-story-dns.mp4" poster="../assets/media/tlpinn-story-dns.jpg" muted loop playsinline preload="auto"
+          <video data-layer="dns" data-src="../assets/media/tlpinn-story-dns.mp4" poster="../assets/media/tlpinn-story-dns.jpg" muted loop playsinline preload="auto"
                  aria-label="Vorticity behind the cylinder at Re 150 from the DNS"></video>
           <img data-layer="snap" src="../assets/media/tlpinn-story-s10-0.jpg" alt="The same wake at the snapshot times only">
-          <video data-layer="pinn" src="../assets/media/tlpinn-story-pinn.mp4" muted loop playsinline preload="auto"
+          <video data-layer="pinn" data-src="../assets/media/tlpinn-story-pinn.mp4" muted loop playsinline preload="auto"
                  aria-label="The DNS outside the training box and TL-PINN C inside it"></video>
-          <video data-layer="err" src="../assets/media/tlpinn-story-err.mp4" muted loop playsinline preload="auto"
+          <video data-layer="err" data-src="../assets/media/tlpinn-story-err.mp4" muted loop playsinline preload="auto"
                  aria-label="Size of the vorticity error of TL-PINN C inside the box"></video>
           <div class="ov" id="st-ov"></div>
         </div>
@@ -199,7 +199,7 @@
       <header><span class="eyebrow">03</span><h2>Results</h2></header>
       <div>
         <figure class="fig wide" style="margin-top:0">
-          <div class="frame"><video src="../assets/media/tlpinn-compare.mp4" poster="../assets/media/tlpinn-compare.jpg" autoplay muted loop playsinline preload="metadata"
+          <div class="frame"><video data-src="../assets/media/tlpinn-compare.mp4" poster="../assets/media/tlpinn-compare.jpg" autoplay muted loop playsinline preload="none"
                aria-label="Vorticity in the cylinder wake over 20 seconds: the DNS on the left, the Re = 100 base model in the centre, the TL-PINN C prediction on the right"></video></div>
           <figcaption>Vorticity at Re = 150 over the 20 s window. Left: the DNS. Centre: the Re = 100 base model (60k iterations), applied without fine tuning. Right: TL-PINN C, fine tuned from that base model. Ticks on the timeline are TL-PINN C's 4 training snapshots; its 15 × 5 data points grow at those moments.</figcaption>
         </figure>
@@ -245,6 +245,7 @@
 </footer>
 
 <script src="../assets/lab.js"></script>
+<script src="../assets/lazy.js"></script>
 <script src="../assets/tlpinn-hero.js"></script>
 <script src="../assets/data/tlpinn-story.js"></script>
 <script src="../assets/tlpinn-story.js"></script>

@@ -19,8 +19,14 @@
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let n = 0, j = 0, timer = 0, visible = true;
 
-  // preload the stills so the cycling never flashes
-  for (const k of [4, 10]) for (let i = 0; i < k; i++) new Image().src = SRC(k, i);
+  // fetch the stills when the pointer or the focus reaches the buttons, so the cycling does not flash
+  let fetched = false;
+  function fetchStills() {
+    if (fetched) return;
+    fetched = true;
+    for (const k of [4, 10]) for (let i = 0; i < k; i++) new Image().src = SRC(k, i);
+  }
+  for (const b of buttons) for (const t of ["pointerenter", "focus", "click"]) b.addEventListener(t, fetchStills);
 
   function describe() {
     if (!ro) return;                     // the page may leave the readout out

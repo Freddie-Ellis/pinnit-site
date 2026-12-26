@@ -82,8 +82,16 @@
     const frame = Math.round((snapIdx / (state.n - 1)) * (S.nFrames - 1));
     if (head) { const x = X(frame); head.setAttribute("x1", x); head.setAttribute("x2", x); }
   }
-  // preload the stills so the cycling never waits
-  for (const n of [4, 10]) for (let j = 0; j < n; j++) new Image().src = `../assets/media/tlpinn-story-s${n}-${j}.jpg`;
+  // a step's video or stills, opened while the reader is still on the step before
+  const opened = new Set();
+  let far = false;                           // well off screen: the videos are closed to free their memory
+  function openStep(k) {
+    if (far || !steps[k] || opened.has(k)) return;
+    opened.add(k);
+    const { show, n } = steps[k].dataset, v = videoOf(show);
+    if (v) lazyVideo.open(v);
+    if (show === "snap") for (let j = 0; j < +n; j++) new Image().src = `../assets/media/tlpinn-story-s${n}-${j}.jpg`;
+  }
 
   function tick() {
     const v = playing();
@@ -99,6 +107,8 @@
     const mid = innerHeight / 2;
     let k = steps.findIndex((s) => { const r = s.getBoundingClientRect(); return r.top <= mid && r.bottom > mid; });
     if (k < 0) k = steps[0].getBoundingClientRect().top > mid ? 0 : steps.length - 1;
+    openStep(k);
+    if (steps[0].getBoundingClientRect().top <= mid) openStep(k + 1);
     if (k !== active) {
       steps.forEach((s, j) => s.classList.toggle("on", j === k));
       active = k;
@@ -116,6 +126,12 @@
     if (!v) return;
     if (e.isIntersecting) v.play().catch(() => {}); else v.pause();
   }).observe(story);
+
+  lazyVideo.watch([story], lazyVideo.FAR, () => { far = false; active = -1; onScroll(); }, () => {
+    far = true;
+    opened.clear();
+    for (const L of Object.values(layers)) if (L.tagName === "VIDEO") lazyVideo.close(L);
+  });
 
   drawTimeline();
   update();

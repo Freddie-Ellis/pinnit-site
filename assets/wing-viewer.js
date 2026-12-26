@@ -56,6 +56,27 @@ function initWing(canvas) {
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return new Type(bytes.buffer);
   }
+  // the packed forms written by tools/build_rlgc_wing.py (pack_positions, pack_triangles, pack_scalars)
+  function words(b64) {                   // 16-bit values, stored as all the low bytes and then all the high bytes
+    const u = decode(b64, Uint8Array), n = u.length / 2, out = new Uint16Array(n);
+    for (let i = 0; i < n; i++) out[i] = u[i] | (u[n + i] << 8);
+    return out;
+  }
+  function positions({ lo, span, q }) {   // every x, then y, then z, as fractions of span above lo
+    const w = words(q), n = w.length / 3, out = new Float32Array(3 * n);
+    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) out[3 * i + k] = lo[k] + w[k * n + i] / 65535 * span;
+    return out;
+  }
+  function triangles(b64) {               // first corners as steps from the triangle before, the others from the first
+    const w = words(b64), n = w.length / 3, out = new Uint16Array(3 * n);
+    for (let i = 0, a = 0; i < n; i++) { a += w[i]; out[3 * i] = a; out[3 * i + 1] = a + w[n + i]; out[3 * i + 2] = a + w[2 * n + i]; }
+    return out;
+  }
+  function scalars(b64, nVerts) {         // each angle's bytes as the change from the angle before
+    const u = decode(b64, Uint8Array);
+    for (let i = nVerts; i < u.length; i++) u[i] += u[i - nVerts];
+    return u;
+  }
   const nA = D.alphas.length;
 
   // ---- GL helpers ----
@@ -173,8 +194,18 @@ function initWing(canvas) {
     return m;
   }
 
-  const wing = makeMesh(decode(D.positions, Float32Array), decode(D.indices, Uint16Array), decode(D.cp, Uint8Array), D.nVerts, decode(D.normals, Int8Array));
-  const planes = D.slices.map((s) => makeMesh(decode(s.positions, Float32Array), decode(s.indices, Uint16Array), decode(s.umag, Uint8Array), s.nVerts));
+  // unpacked once for every viewer on the page; the packed text is then dropped to free its memory
+  if (!D.unpacked) {
+    const unpack = (m, name) => {
+      const arrays = [positions(m.positions), triangles(m.indices), scalars(m[name], m.nVerts), m.nVerts];
+      if (m.normals) arrays.push(decode(m.normals, Int8Array));
+      m.positions = m.indices = m.normals = m[name] = null;
+      return arrays;
+    };
+    D.unpacked = { wing: unpack(D, "cp"), planes: D.slices.map((s) => unpack(s, "umag")) };
+  }
+  const wing = makeMesh(...D.unpacked.wing);
+  const planes = D.unpacked.planes.map((p) => makeMesh(...p));
 
   // sorted by group, so the first n are always whole groups in TAP_ORDER (the story reveals them group by group)
   const tapList = D.taps ? D.taps.list.slice().sort((a, b) => TAP_ORDER.indexOf(a.group) - TAP_ORDER.indexOf(b.group)) : [];

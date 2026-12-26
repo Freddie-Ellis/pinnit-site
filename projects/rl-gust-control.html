@@ -69,7 +69,8 @@
 /* mesh sections (assets/mesh-sections.js) */
 #mesh-sec canvas{display:block;width:100%;aspect-ratio:16/9}
 #mesh-sec .sec-tabs,#mesh-sec .sec-ui,#mesh-sec .sec-stops{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-#mesh-sec .sec-tabs{margin-bottom:12px}
+#mesh-sec .sec-tabs{margin-bottom:12px;min-height:28px}
+@media (max-width:700px){#mesh-sec{min-height:618px}}  /* its height once drawn */
 #mesh-sec .sec-ui{gap:12px 22px;margin-top:14px}
 #mesh-sec button,#mesh-sec label{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.06em;color:var(--fg-2)}
 #mesh-sec button{background:none;border:1px solid var(--line-2);padding:6px 12px;cursor:pointer}
@@ -214,12 +215,12 @@
       <header><span class="eyebrow">02</span><h2>In the tunnel</h2></header>
       <div class="tunnel">
         <figure class="fig">
-          <div class="frame"><video src="../assets/media/rlgc-tunnel-aoa.mp4" poster="../assets/media/rlgc-tunnel-aoa.jpg" autoplay muted loop playsinline preload="metadata"
+          <div class="frame"><video data-src="../assets/media/rlgc-tunnel-aoa.mp4" poster="../assets/media/rlgc-tunnel-aoa.jpg" autoplay muted loop playsinline preload="none"
             aria-label="The model on its rig in the wind tunnel, with wool tufts on the upper surface, as the angle of attack changes"></video></div>
           <figcaption>Angle of attack varied on the rig, tufts on the upper surface. Sped up 6×.</figcaption>
         </figure>
         <figure class="fig">
-          <div class="frame"><video src="../assets/media/rlgc-tunnel-actuation.mp4" poster="../assets/media/rlgc-tunnel-actuation.jpg" autoplay muted loop playsinline preload="metadata"
+          <div class="frame"><video data-src="../assets/media/rlgc-tunnel-actuation.mp4" poster="../assets/media/rlgc-tunnel-actuation.jpg" autoplay muted loop playsinline preload="none"
             aria-label="The model in the wind tunnel with its control surfaces deflecting"></video></div>
           <figcaption>Control surfaces actuated with the wind on. Sped up 2×.</figcaption>
         </figure>
@@ -241,11 +242,11 @@
         <h3 style="margin:36px 0 0">A mesh for every deflection</h3>
         <p style="margin:10px 0 0;color:var(--fg-2)">Each set of deflections is meshed automatically. The control surfaces are turned about their hinges, the bodies are merged into one closed skin, and snappyHexMesh builds a new mesh of 4.6 to 5.1 million cells around it.</p>
         <figure class="fig">
-          <div class="frame"><video src="../assets/media/rlgc-remesh.mp4" poster="../assets/media/rlgc-remesh.jpg" autoplay muted loop playsinline preload="metadata"
+          <div class="frame"><video data-src="../assets/media/rlgc-remesh.mp4" poster="../assets/media/rlgc-remesh.jpg" autoplay muted loop playsinline preload="none"
             aria-label="The UAV's splitters, trailing edge flaps, wingtips and leading edge flaps deflect in turn; at each setting the surface mesh is redrawn and the wall pressure coefficient appears"></video></div>
           <figcaption>Splitters, inboard flaps, outboard flaps, wingtips and leading edge flaps deflected in turn, on both sides. At each setting the surface mesh of that case is shown, then its wall C<sub>p</sub> from −3 (red) to 1 (blue). α = 9°, zero sideslip.</figcaption>
         </figure>
-        <figure class="fig" id="mesh-sec">
+        <figure class="fig" id="mesh-sec" data-scripts="../assets/data/rlgc-sections.js ../assets/mesh-sections.js">
           <div class="sec-tabs" role="group" aria-label="Control surface"></div>
           <div class="frame"><canvas role="img" aria-label="Volume mesh on a spanwise section through the selected control surface, at the selected deflection"></canvas></div>
           <div class="sec-ui">
@@ -257,7 +258,7 @@
           <figcaption>Section through the volume mesh, with the moving surface in orange. Cells are 3 mm near the wing and 0.75 to 1.5 mm at its surface, with five prism layers on the wall. Flow: blue is slower than the 20 m/s free stream, orange faster. α = 9°, zero sideslip; the starboard surface alone is deflected, except the splitters, which open on both sides.</figcaption>
         </figure>
         <figure class="fig">
-          <div class="frame"><video src="../assets/media/rlgc-sweep-top.mp4" poster="../assets/media/rlgc-sweep-top.jpg" autoplay muted loop playsinline preload="metadata"
+          <div class="frame"><video data-src="../assets/media/rlgc-sweep-top.mp4" poster="../assets/media/rlgc-sweep-top.jpg" autoplay muted loop playsinline preload="none"
             aria-label="Upper surface pressure coefficient on the UAV as the angle of attack sweeps from 0 to 25 degrees and back"></video></div>
           <figcaption>Upper surface, α swept 0° to 25° and back. The red bands are the suction under the leading edge vortices, growing with α. Wall C<sub>p</sub> −3 (red) to 1 (blue).</figcaption>
         </figure>
@@ -338,7 +339,7 @@
           <li><b>Compare and data</b><span>Training histories side by side; any dataset as a filterable table</span></li>
         </ul>
         <figure class="fig wide">
-          <div class="frame"><video src="../assets/media/rlgc-gui-replay.mp4" poster="../assets/media/rlgc-gui-replay.jpg" autoplay muted loop playsinline preload="metadata"
+          <div class="frame"><video data-src="../assets/media/rlgc-gui-replay.mp4" poster="../assets/media/rlgc-gui-replay.jpg" autoplay muted loop playsinline preload="none"
                aria-label="Analysis tab replaying tunnel run D5: the 3D wing moves through Latin hypercube surface settings at alpha 16 degrees while the pressure tap map and the force and moment traces follow"></video></div>
           <figcaption>Analysis tab, 3D replay of tunnel run D5 at 4× speed: 40 Latin hypercube surface settings at α = 16°, 10 m/s. The tap pressure map and the force (C<sub>L</sub>, C<sub>D</sub>) and moment (C<sub>m</sub>, C<sub>l</sub>, C<sub>n</sub>) traces follow the replay.</figcaption>
         </figure>
@@ -385,11 +386,10 @@
 </footer>
 
 <script src="../assets/lab.js"></script>
+<script src="../assets/lazy.js"></script>
 <script src="../assets/data/rlgc-wing.js"></script>
 <script src="../assets/wing-viewer.js"></script>
 <script src="../assets/wing-story.js"></script>
 <script src="../assets/tap-map.js"></script>
-<script src="../assets/data/rlgc-sections.js"></script>
-<script src="../assets/mesh-sections.js"></script>
 </body>
 </html>

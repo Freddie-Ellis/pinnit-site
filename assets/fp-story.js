@@ -13,13 +13,19 @@
         roErr = document.getElementById("fp-err");
   const src = (k, layer) => `../assets/media/fp-story-${k}-${layer}.jpg`;
 
-  // one img per layer; the src changes with the aerofoil. Every still is preloaded so a switch never waits.
+  // one img per layer; the src changes with the aerofoil
   const imgs = Object.fromEntries(LAYERS.map((l) => {
     const im = document.createElement("img");
     im.alt = ""; im.src = src(0, l); box.appendChild(im);
     return [l, im];
   }));
-  S.cases.forEach((_, k) => LAYERS.forEach((l) => { new Image().src = src(k, l); }));
+  // the other aerofoils' stills are fetched once the reader is into the story, so a switch does not wait
+  let fetched = false;
+  function fetchStills() {
+    if (fetched) return;
+    fetched = true;
+    S.cases.forEach((_, k) => LAYERS.forEach((l) => { new Image().src = src(k, l); }));
+  }
   box.setAttribute("role", "img");
 
   const pctf = (v) => (v * 100).toFixed(v < 0.1 ? 2 : 0) + "%";
@@ -44,6 +50,7 @@
     ticking = false;
     const mid = innerHeight / 2;
     let i = steps.findIndex((s) => { const r = s.getBoundingClientRect(); return r.top <= mid && r.bottom > mid; });
+    if (steps[0].getBoundingClientRect().top <= mid) fetchStills();
     if (i < 0) i = steps[0].getBoundingClientRect().top > mid ? 0 : steps.length - 1;
     if (i !== active) { steps.forEach((s, j) => s.classList.toggle("on", j === i)); active = i; }
     const el = steps[i], range = el.dataset.case.split("-").map(Number);

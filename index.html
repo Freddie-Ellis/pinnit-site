@@ -193,7 +193,7 @@
 
       <a class="project flip" href="projects/rl-gust-control.html">
         <div class="media">
-          <video src="assets/media/rlgc-card-orbit.mp4" poster="assets/media/rlgc-card-orbit.jpg" autoplay muted loop playsinline preload="metadata"
+          <video data-src="assets/media/rlgc-card-orbit.mp4" poster="assets/media/rlgc-card-orbit.jpg" autoplay muted loop playsinline preload="none"
                  aria-label="Orbit around the UAV at 15 degrees angle of attack: wall pressure on the skin and the two leading edge vortices on four crossflow slices"></video>
           <span class="idx">P/03</span>
           <span class="cap">RANS, α = 15°: wall C<sub>p</sub> and the leading edge vortices on four crossflow slices</span>
@@ -212,7 +212,7 @@
 
       <a class="project" href="projects/neurolume.html">
         <div class="media">
-          <video src="assets/media/nl-card.mp4" poster="assets/media/nl-card.jpg" autoplay muted loop playsinline preload="metadata"
+          <video data-src="assets/media/nl-card.mp4" poster="assets/media/nl-card.jpg" autoplay muted loop playsinline preload="none"
                  aria-label="A neural network drawn by Neurolume, its connections changing in brightness as it trains"></video>
           <span class="idx">P/02</span>
           <span class="cap">Neurolume: an 8–128–128–1 MLP over 20,000 training steps</span>
@@ -231,7 +231,7 @@
 
       <a class="project flip" href="projects/tl-pinns.html">
         <div class="media">
-          <video src="assets/media/tlpinn-card.mp4" poster="assets/media/tlpinn-card.jpg" autoplay muted loop playsinline preload="metadata"
+          <video data-src="assets/media/tlpinn-card.mp4" poster="assets/media/tlpinn-card.jpg" autoplay muted loop playsinline preload="none"
                  aria-label="Vortex shedding behind a cylinder at Re 100, from the DNS"></video>
           <span class="idx">P/01</span>
           <span class="cap">DNS, Re = 100: vorticity behind the cylinder, three shedding cycles</span>
@@ -252,7 +252,7 @@
 
   <!-- film: the UAV through the angle-of-attack sweep, full width -->
   <section class="media-band" aria-label="CFD of the RL gust control UAV">
-    <video src="assets/media/rlgc-sweep.mp4" poster="assets/media/rlgc-sweep.jpg" autoplay muted loop playsinline preload="metadata"
+    <video data-src="assets/media/rlgc-sweep.mp4" poster="assets/media/rlgc-sweep.jpg" autoplay muted loop playsinline preload="none"
            aria-label="The UAV in RANS CFD as the angle of attack sweeps from 0 to 25 degrees: wall pressure, and the leading edge vortices on two planes"></video>
     <p class="cap">RL gust control · RANS (simpleFoam, k-ω SST), α swept 0° to 25° and back. Wall C<sub>p</sub> −3 (red) to 1 (blue); the dark blue shapes are the slow moving vortex cores on the planes x = 344 mm and x = 551 mm.</p>
     <a class="chip" href="projects/rl-gust-control.html">Open in 3D →</a>
@@ -653,6 +653,7 @@
 })();
 </script>
 
+<script src="assets/lazy.js"></script>
 <script src="assets/data/foilprint-card.js"></script>
 <script>
 /* foilprint card: NACA 4-digit outlines easing from one shape to the next. Data: assets/data/foilprint-card.js. */
