@@ -112,6 +112,7 @@
   <a class="brand" href="../index.html" aria-label="pinnit"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="16" r="6" fill="var(--accent)"/><circle cx="18.5" cy="32" r="5" fill="currentColor"/><circle cx="28.5" cy="16" r="4.1" fill="currentColor"/><circle cx="37.5" cy="32" r="3.3" fill="currentColor"/><circle cx="45" cy="16" r="2.5" fill="currentColor"/></svg><span class="wm" aria-hidden="true">p<span class="tt">ı</span>nn<span class="tt">ı</span>t</span></a>
   <nav aria-label="Main">
     <a href="../index.html#projects" aria-current="page">Projects</a>
+    <a href="../updates/index.html">Updates</a>
     <a href="../tutorials/index.html" class="optional">Tutorials</a>
     <a href="../index.html#about">About</a>
   </nav>
@@ -195,6 +196,7 @@
       <div><dt>Code</dt><dd><a href="https://github.com/Freddie-Ellis/RLGustControl">GitHub ↗</a></dd></div>
       <div><dt>Team</dt><dd><a href="#team">Six students</a></dd></div>
       <div><dt>Supervisor</dt><dd>Prof. Bharath Ganapathisubramani</dd></div>
+      <div><dt>Last update</dt><dd><a href="#updates" data-last-update="rl-gust-control">See updates</a></dd></div>
     </dl>
 
     <section class="p-sec">
@@ -255,12 +257,12 @@
             <label class="sec-flow"><input type="checkbox"> Flow |U|</label>
           </div>
           <div class="tap-ro"><span>Deflection <b data-ro="deg"></b></span><span>Section y <b data-ro="y"></b></span><span>Whole mesh <b data-ro="cells"></b></span></div>
-          <figcaption>Section through the volume mesh, with the moving surface in orange. Cells are 3 mm near the wing and 0.75 to 1.5 mm at its surface, with five prism layers on the wall. Flow: blue is slower than the 20 m/s free stream, orange faster. α = 9°, zero sideslip; the starboard surface alone is deflected, except the splitters, which open on both sides.</figcaption>
+          <figcaption>Section through the volume mesh, with the moving surface in orange. Cells are 3 mm near the wing and 0.75 to 1.5 mm at its surface, with five prism layers on the wall. Free stream 20 m/s, α = 9°, zero sideslip; the starboard surface alone is deflected, except the splitters, which open on both sides.</figcaption>
         </figure>
         <figure class="fig">
           <div class="frame"><video data-src="../assets/media/rlgc-sweep-top.mp4" poster="../assets/media/rlgc-sweep-top.jpg" autoplay muted loop playsinline preload="none"
             aria-label="Upper surface pressure coefficient on the UAV as the angle of attack sweeps from 0 to 25 degrees and back"></video></div>
-          <figcaption>Upper surface, α swept 0° to 25° and back. The red bands are the suction under the leading edge vortices, growing with α. Wall C<sub>p</sub> −3 (red) to 1 (blue).</figcaption>
+          <figcaption>Upper surface, α swept 0° to 25° and back. Wall C<sub>p</sub> −3 (red) to 1 (blue).</figcaption>
         </figure>
       </div>
     </section>
@@ -370,6 +372,11 @@
     </section>
 
 
+    <section class="p-sec" id="updates">
+      <header><span class="eyebrow">08</span><h2>Updates</h2></header>
+      <div data-updates="rl-gust-control"><p><a href="../updates/index.html?project=rl-gust-control">All updates</a></p></div>
+    </section>
+
     <a class="p-next" href="neurolume.html">
       <div><small>Next project · P/02</small><strong>Neurolume</strong></div>
       <span aria-hidden="true">→</span>
@@ -386,6 +393,8 @@
 </footer>
 
 <script src="../assets/lab.js"></script>
+<script src="../assets/data/updates.js"></script>
+<script src="../assets/updates.js"></script>
 <script src="../assets/lazy.js"></script>
 <script src="../assets/data/rlgc-wing.js"></script>
 <script src="../assets/wing-viewer.js"></script>

@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sporeling · pinnit lab</title>
+<meta name="description" content="Sporeling: an environment of simulated water where small creatures swim, feed and evolve, built as a future testbed for reinforcement learning.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/lab.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<style>
+/* Page-specific. The hero: two recordings side by side (assets/sp-hero.js). */
+#hero{position:absolute;inset:0;width:100%;height:100%;z-index:-2;display:block}
+.sp-hero::after{inset:auto 0 0;height:54%;background:linear-gradient(to top,var(--bg) 8%,rgba(8,9,11,.72) 45%,transparent)}
+.sp-hero h1{margin:0 0 18px}
+.sp-hero .eyebrow{margin-bottom:20px;color:var(--fg-2)}
+.sp-hero .side{position:absolute;top:calc(var(--nav-h) + 14px);margin:0;font:500 .75rem/1.7 var(--f-mono);letter-spacing:.06em;text-shadow:0 0 8px #08090b,0 0 3px #08090b}
+.sp-hero .side b{display:block;font-weight:500}
+.sp-hero .side.a{left:max(var(--gutter),calc((100% - var(--max))/2 + var(--gutter)))}   /* in line with the title */
+.sp-hero .side.b{left:calc(50% + var(--gutter))}
+.sp-hero .row{display:flex;gap:24px;align-items:end;justify-content:space-between}
+.sp-hero .row .sub{margin:0}
+.sp-hero .btn{min-height:44px;padding:0 18px;background:rgba(8,9,11,.6)}
+.sp-cap{margin:0;padding:18px 0;font-family:var(--f-mono);font-size:.7rem;letter-spacing:.04em;line-height:1.6;color:var(--fg-3)}
+@media (max-width:759px){   /* the two recordings stack, and the text follows below them */
+  .sp-hero{min-height:0}
+  #hero{position:relative;inset:auto;height:min(120vw,74svh);margin-top:var(--nav-h);z-index:0}
+  .sp-hero::after{display:none}
+  .sp-hero .side{z-index:1;top:calc(var(--nav-h) + 10px)}
+  .sp-hero .side.b{left:var(--gutter);top:calc(var(--nav-h) + min(120vw,74svh)/2 + 10px)}
+  .sp-hero .wrap{padding-top:24px}
+  .sp-hero .row{flex-direction:column;align-items:start}
+}
+
+/* text: paragraphs and lists beside the section labels */
+.sp-text p{max-width:44em;margin:0 0 18px;color:var(--fg-2)}
+.sp-text p.lead{max-width:36em;margin-bottom:22px;color:var(--fg)}
+.sp-text strong{font-weight:500;color:var(--fg)}
+.sp-text .plain-list{max-width:44em;margin:0 0 22px}
+.sp-text .plain-list li{margin-bottom:12px}
+.sp-text h3{font-size:1.3rem;margin:36px 0 14px}
+.sp-text .tbl-wrap{max-width:52em}
+.sp-text .fig figcaption{max-width:72em}
+.tbl tr > :last-child{padding-right:0}
+
+/* moving pictures: one life (assets/sp-life.js, sp-moving.js) and holding still in a current (assets/sp-holding.js) */
+.sp-film .play{min-height:44px;margin-top:14px;padding:0 18px}
+.sp-film canvas{display:block;width:100%}
+.sp-film .lanes{display:grid;gap:14px}
+.sp-film .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2vw,28px)}
+.sp-film .lanes p,.sp-film .pair p{margin:0;font-size:.92rem}
+.sp-film .lanes b,.sp-film .pair b{margin-right:8px;font-weight:500;color:var(--fg)}
+[data-film="swimmers"] canvas{aspect-ratio:58/13}
+[data-film="smell"] canvas{aspect-ratio:33/42}
+[data-film="life"] .water{position:relative}
+[data-film="life"] canvas{aspect-ratio:47/27}
+[data-film="life"] .name{position:absolute;transform:translate(-50%,0);font-size:14px;line-height:1;white-space:nowrap;pointer-events:none}
+[data-film="life"] .energy{display:block;width:100%;height:150px;margin-top:10px;overflow:visible}
+[data-film="life"] .energy text{font:14px var(--f-body);fill:var(--fg-2)}
+#sp-holding .picture{position:relative;aspect-ratio:35/19;overflow:hidden}
+#sp-holding canvas,#sp-holding svg{position:absolute;inset:0;width:100%;height:100%}
+#sp-holding svg *{vector-effect:non-scaling-stroke}
+#sp-holding .trail{fill:none;stroke:var(--fg);stroke-width:1.4;stroke-dasharray:4 5}
+#sp-holding .skin,#sp-holding .trunk{fill:var(--bg);stroke:var(--fg);stroke-width:1.3}
+#sp-holding .trunk{stroke-width:1.7}
+#sp-holding .fine{fill:none;stroke:var(--fg);stroke-width:.6;opacity:.6}
+#sp-holding .ring{fill:none;stroke:var(--fg);stroke-width:.7}
+#sp-holding .jaw{fill:none;stroke:var(--fg);stroke-width:1.8;stroke-linecap:round}
+#sp-holding .eye{fill:var(--bg);stroke:var(--fg);stroke-width:1.2}
+#sp-holding .pupil,#sp-holding .at{fill:var(--fg)}
+#sp-holding .arrow{fill:none;stroke:var(--fg);stroke-width:1.5}
+#sp-holding text{font:500 21px/1 var(--f-body);fill:var(--fg);stroke:var(--bg);stroke-width:5;paint-order:stroke;stroke-linejoin:round}
+@media (max-width:700px){#sp-holding text{font-size:38px;stroke-width:3}#sp-holding .fine{stroke-width:.35}#sp-holding .skin,#sp-holding .trunk,#sp-holding .jaw,#sp-holding .eye{stroke-width:.9}}
+
+/* the scroll stories (assets/sp-story.js): what is pinned, and which part of it a step picks out (data-focus) */
+.sp-story .stage{overflow:hidden}
+.sp-story .step h2{font-family:var(--f-display);font-weight:300;font-size:clamp(1.9rem,3.2vw,2.9rem);letter-spacing:-.025em;line-height:1.05;margin:0 0 16px}
+.sp-story .step p + p{margin-top:14px}
+.sp-story .layer{position:absolute;inset:var(--nav-h) 0 0;display:flex;align-items:center;padding:0 clamp(24px,4vw,64px);opacity:0;transform:translateX(200%);transition:opacity .5s,transform 0s .5s}
+.sp-story .layer.on{opacity:1;transform:none;transition:opacity .5s .15s}
+.sp-story .layer > div{width:100%;max-width:860px;margin:auto}
+.sp-story .layer.full{inset:0;padding:0}
+.sp-story .layer.full > div{position:relative;max-width:none;height:100%;overflow:hidden}
+.sp-story .note{margin:18px 0 0;max-width:62em;font-family:var(--f-mono);font-size:.7rem;letter-spacing:.04em;line-height:1.6;color:var(--fg-3)}
+.sp-story .sp-film .play{margin-top:10px}
+.sp-story .layer > .sp-film{max-width:min(860px,calc((100svh - 300px)*1.48))}
+.sp-story .sp-learning{margin-top:34px}
+.sp-story .sp-learn .top .plot{height:min(230px,27vh)}
+.sp-story .sp-learn .score .plot{height:min(150px,17vh)}
+.sp-story .sp-trips .track{height:44px}
+.sp-story .sp-choices{max-width:none}
+.sp-story .sp-choices li:not(.scale){padding:15px 0}
+.sp-story .sp-choices .track i{height:18px;top:-1px;border-radius:9px}
+.sp-story + .wrap > .more-data{border-bottom:1px solid var(--line)}
+.sp-story + .wrap > .more-data .sp-text{padding:6px 0 14px}
+/* the world map, in cells */
+#sp-world svg{position:absolute;inset:0;width:100%;height:100%}
+#sp-world path,#sp-world circle,#sp-world ellipse,#sp-spore-body *{vector-effect:non-scaling-stroke}
+#sp-world .place{position:absolute;left:0;top:0;opacity:0;transition:opacity .4s}
+#sp-world .place::first-line{font-weight:500}
+#sp-world .sun{fill:#fff;fill-opacity:.75;stroke:var(--fg);stroke-width:.8;stroke-dasharray:2 4;stroke-opacity:.6}
+#sp-world .flow{fill:none;stroke:var(--fg);stroke-width:.7;opacity:.42;stroke-linecap:round}
+#sp-world .food{fill:none;stroke:var(--accent);stroke-width:calc(var(--dot,1.7px)*var(--near,1));stroke-linecap:round}
+#sp-world .dead{fill:var(--bg);stroke:var(--fg);stroke-width:.8}
+#sp-world .deadline{fill:none;stroke:var(--fg);stroke-width:.8}
+#sp-world .rock{fill:var(--bg);stroke:var(--fg);stroke-width:1.8}
+#sp-world .hatch{fill:none;stroke:var(--fg);stroke-width:.7;opacity:.55}
+#sp-world .arm{fill:none;stroke:var(--fg);stroke-width:1.3;stroke-linecap:round}
+#sp-world .trunk{fill:var(--bg);stroke:var(--fg);stroke-width:1.4}
+#sp-world .edge{fill:none;stroke:var(--line-2);stroke-width:1}
+#sp-spore-body .skin,#sp-spore-body .trunk{fill:var(--bg);stroke:var(--fg);stroke-width:1.5}
+#sp-spore-body .trunk{stroke-width:2}
+#sp-spore-body .fine{fill:none;stroke:var(--fg);stroke-width:.7;opacity:.6}
+#sp-spore-body .ring{fill:none;stroke:var(--fg);stroke-width:.8;opacity:.75}
+#sp-spore-body .jaw{fill:none;stroke:var(--fg);stroke-width:2.4;stroke-linecap:round}
+#sp-spore-body .dot,#sp-spore-body .pupil{fill:var(--fg)}
+#sp-spore-body .dot{opacity:.7}
+#sp-spore-body .eye{fill:var(--bg);stroke:var(--fg);stroke-width:1.5}
+#sp-spore-body .nose{fill:var(--accent)}
+#sp-spore-body .stalk{stroke:var(--accent);stroke-width:1}
+#sp-spore-body .view{fill:var(--fg);fill-opacity:.035;stroke:var(--fg);stroke-width:.7;stroke-dasharray:2 4;stroke-opacity:.4}
+.stage[data-focus="water"] [data-in="water"],.stage[data-focus="light"] [data-in="light"],.stage[data-focus="matter"] [data-in="matter"],
+.stage[data-focus="body"] [data-in="body"],.stage[data-focus="senses"] [data-in="senses"]{opacity:1!important}
+/* spore 869 and its brain */
+.spore{position:relative}
+#sp-spore-body{display:block;width:100%;overflow:visible}
+#sp-spore-body *{transition:opacity .5s}
+.spore span,#sp-world .place{font:500 15px/1 var(--f-body);white-space:nowrap;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 6px var(--bg)}
+.spore span{position:absolute;transform:translate(-50%,-50%);opacity:0;transition:opacity .4s}
+.stage[data-focus="body"] :is(.view,.nose,.stalk){opacity:.12}
+.stage[data-focus="senses"] :is(.skin,.fine,.ring,.jaw,.dot){opacity:.22}
+.stage[data-focus="senses"] .view{fill-opacity:.09}
+[data-layer="brain"] svg{display:block;width:100%;overflow:visible}
+[data-layer="brain"] path{fill:none;stroke:var(--accent);stroke-opacity:.32}
+[data-layer="brain"] .out path{stroke:var(--fg);stroke-opacity:.45;stroke-width:1.6}
+[data-layer="brain"] .skull{fill:var(--bg);stroke:var(--fg);stroke-width:1.6}
+[data-layer="brain"] .cell{fill:var(--accent)}
+[data-layer="brain"] text{font:500 15px var(--f-body);fill:var(--fg)}
+[data-layer="brain"] .n{font-weight:400;font-size:.85em;fill:var(--fg-3)}
+/* learning: each step draws its part, and what is not being talked about steps back */
+.sp-story .sp-learn,.sp-story .sp-learn .score,.sp-story .sp-learn .top,.sp-story .sp-trips li{transition:opacity .5s}
+.stage[data-focus="never"] .sp-learn:not(:nth-child(1)),.stage[data-focus="life"] .sp-learn:not(:nth-child(2)),.stage[data-focus="within"] .sp-learn:not(:nth-child(3)){opacity:.3}
+.stage:is([data-focus="never"],[data-focus="life"],[data-focus="within"]) .score{opacity:0}
+.stage[data-focus="scores"] .sp-learn .top{opacity:.3}
+.sp-story .sp-learn svg{clip-path:inset(-10px 100% -10px 0);transition:clip-path 1.4s ease-out .3s}
+.stage[data-seen~="never"] .sp-learn:nth-child(1) svg,.stage[data-seen~="life"] .sp-learn:nth-child(2) svg,.stage[data-seen~="within"] .sp-learn:nth-child(3) svg{clip-path:inset(-10px -10px -10px 0)}
+.sp-story .sp-trips .track{clip-path:inset(0 100% 0 0);transition:clip-path 1s ease-out .3s}
+.stage[data-seen~="place"] .sp-trips li:not(:last-child) .track,.stage[data-seen~="false"] .sp-trips li:last-child .track{clip-path:inset(0)}
+.stage[data-focus="place"] .sp-trips li:last-child{opacity:0}
+.stage[data-focus="false"] .sp-trips li:not(:last-child):not(.scale){opacity:.35}
+@media (max-height:800px){.sp-story [data-layer="speeds"] .note{display:none}.sp-story .sp-learning{margin-top:20px}.sp-story .sp-learn .top{margin-bottom:34px}}
+@media (prefers-reduced-motion:reduce){.sp-story *{transition:none!important}}
+@media (max-width:860px){
+  .sp-story .stage{border-bottom:1px solid var(--line);background:var(--bg)}
+  .sp-story .layer{inset:0;padding:16px var(--gutter) 0;align-items:flex-start}
+  .sp-story .layer > div{margin:0 auto}
+  .sp-story .layer.full{padding:0}
+  .sp-story .layer.full > div{height:34svh}
+  .sp-story .layer > .sp-film{max-width:none}
+  .sp-story .sp-learning{margin-top:0}
+  .sp-story .sp-learn .top .plot{height:20svh}
+  .sp-story .sp-learn .score .mean b{left:50%;top:-20px;padding:0;transform:translate(-50%,-50%)}
+  .sp-story .sp-trips .track{height:22px}
+  .sp-story .sp-choices li:not(.scale){padding:5px 0}
+  .sp-story .step p{font-size:.95rem;line-height:1.5}
+  .sp-story .step h2,.sp-story .step h3{font-size:1.5rem;margin-bottom:10px}
+  .sp-story .step > div{padding:14px 16px 16px}
+  .sp-story .step > div{background:rgba(243,242,238,.94)}
+  .sp-story .steps-col{pointer-events:none}   /* it lies over the stage, whose buttons and charts must stay in reach */
+  .sp-story .note,.sp-story .sp-key{display:none}
+  .sp-story .sp-film .play{position:absolute;right:var(--gutter);bottom:8px;min-height:40px;background:var(--bg)}
+  .spore span,#sp-world .place{font-size:12px}
+  #sp-world{--dot:.9px}
+  #sp-world .arm,#sp-world .trunk{stroke-width:.8}
+  #sp-world .flow{stroke-width:.4}
+  .sp-story .sp-learn .top{margin-bottom:26px}
+  .stage[data-focus="never"] .sp-learn:not(:nth-child(1)),.stage[data-focus="life"] .sp-learn:not(:nth-child(2)),.stage[data-focus="within"] .sp-learn:not(:nth-child(3)),
+  .stage:is([data-focus="never"],[data-focus="life"],[data-focus="within"]) .score,.stage[data-focus="scores"] .sp-learn .top{display:none}
+  .stage[data-focus="scores"] .sp-learning{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .stage[data-focus="scores"] .sp-learn h4{font-size:.85rem;min-height:2.6em}
+  .stage[data-focus="scores"] .sp-learn .score p{display:none}
+  .stage[data-focus="scores"] .sp-learn .plot{margin-left:16px}
+  [data-layer="brain"] text{font-size:20px}
+  .sp-story .sp-film .lanes{gap:4px}
+  .sp-story .sp-film .lanes p,.sp-story .sp-film .pair p{font-size:.8rem}
+  .sp-story [data-film="smell"] .pair{max-width:320px;margin:auto}
+}
+
+/* charts (assets/sp-charts.js) */
+.sp-worlds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 24px}
+.sp-world .head{margin:0 0 8px;font-size:.8rem;line-height:1.45;color:var(--fg-2)}
+.sp-world .head b{display:block;font-weight:500;color:var(--fg)}
+.sp-world .ro{font-variant-numeric:tabular-nums}
+.sp-world .plot{position:relative;height:84px;border-top:1px solid var(--line);border-bottom:1px solid var(--line-2);touch-action:pan-y}
+.sp-world svg{display:block;width:100%;height:100%;overflow:visible}
+.sp-world path{fill:none;stroke:var(--data);stroke-width:1.6;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.sp-world .end{position:absolute;transform:translate(-50%,-50%);font:500 14px/1 var(--f-body);color:var(--fg);text-shadow:0 0 2px var(--bg),0 0 2px var(--bg),0 0 2px var(--bg)}
+.sp-world.died .end{color:var(--accent)}
+.sp-world .cross{position:absolute;inset:0 auto 0 0;width:1px;background:var(--fg-3);opacity:0;pointer-events:none}
+.sp-deaths{display:flex;gap:2px;margin:0;padding:0;list-style:none;height:26px}
+.sp-deaths li{min-width:4px}
+.sp-key{display:flex;flex-wrap:wrap;gap:6px 26px;margin:12px 0 0;padding:0;list-style:none;font-size:.92rem;color:var(--fg-2)}
+.sp-key i{display:inline-block;width:11px;height:11px;margin-right:9px}
+.sp-key b{margin-left:7px;font-weight:500;color:var(--fg);font-variant-numeric:tabular-nums}
+.c-accent{background:var(--accent)}.c-data{background:var(--data)}.c-grey{background:#858a92}
+.sp-bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:34px clamp(28px,3vw,48px)}
+@media (min-width:1001px){
+  .sp-bars[data-bars="skills"]{grid-template-columns:repeat(6,minmax(0,1fr))}   /* the tasks with a hidden target share the second row */
+  .sp-bars[data-bars="skills"] .sp-panel{grid-column:span 2}
+  .sp-bars[data-bars="skills"] .sp-panel:nth-child(-n+2){grid-column:span 3}
+}
+.sp-bars[data-bars="blends"]{--name:9.6em}
+@media (min-width:761px){   /* one list of names for the three charts */
+  .sp-bars[data-bars="blends"]{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr)}
+  .sp-bars[data-bars="blends"] .sp-panel + .sp-panel li{grid-template-columns:minmax(0,1fr) 3.2em}
+  .sp-bars[data-bars="blends"] .sp-panel + .sp-panel .name{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+}
+.sp-panel h4{font:500 1rem/1.3 var(--f-body);letter-spacing:0;margin:0 0 12px}
+.sp-panel h4 small{display:block;font-weight:400;font-size:.82rem;color:var(--fg-3)}
+.sp-panel ul{list-style:none;margin:0;padding:0}
+.sp-panel li{display:grid;grid-template-columns:var(--name,7.6em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;margin-top:8px;font-size:.88rem;line-height:1.3;color:var(--fg-2)}
+.sp-panel li.again{margin-top:2px}
+.sp-panel li b{font-weight:500;color:var(--fg);text-align:right;font-variant-numeric:tabular-nums}
+.sp-panel .track{position:relative;display:block;height:14px;border-left:1px solid var(--line-2)}
+.sp-panel .track i{position:absolute;inset:0 auto 0 0;min-width:1px;border-radius:0 3px 3px 0}
+.sp-panel .base{background:#858a92}
+.sp-panel .bred{background:var(--accent)}
+.sp-panel .second{background:var(--data)}
+.sp-panel .hidden{background:var(--fg)}
+.sp-panel .track u{position:absolute;top:50%;height:1px;background:var(--fg);box-shadow:0 0 0 1px var(--bg)}
+.sp-panel .none{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:.8rem;color:var(--fg-3)}
+.sp-panel .track s{position:absolute;inset:-5px auto -5px 0;background:rgba(18,20,24,.16)}
+.sp-panel .band-key{display:flex;align-items:center;gap:9px;margin:14px 0 0;font-size:.82rem}
+.sp-panel .band-key s{width:16px;height:12px;background:rgba(18,20,24,.16)}
+.sp-choices{--name:10em;max-width:760px;margin:0;padding:0;list-style:none}
+.sp-choices li{display:grid;grid-template-columns:17em minmax(0,1fr) 6.2em;gap:14px;align-items:center;padding:9px 0;font-size:.92rem;line-height:1.35;color:var(--fg-2)}
+.sp-choices b{font-weight:500;color:var(--fg);text-align:right;font-variant-numeric:tabular-nums}
+.sp-choices .track{position:relative;height:16px;background:linear-gradient(var(--line-2),var(--line-2)) 0 50%/100% 1px no-repeat}
+.sp-choices .track::before{content:"";position:absolute;left:50%;top:-14px;bottom:-14px;border-left:1px dashed var(--fg-3)}
+.sp-choices .track i{position:absolute;top:2px;height:12px;min-width:8px;border-radius:6px;transform:translateX(-1px)}
+.sp-choices .scale{padding:0;font-size:.8rem;color:var(--fg-3)}
+.sp-choices .scale .track{background:none}
+.sp-choices .scale .track::before{display:none}
+.sp-choices .scale span span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.sp-key .line{width:20px;height:0;vertical-align:middle;border-top:3px solid var(--accent)}
+.sp-key .thin{border-top-width:1px}
+.sp-key .luck{background:rgba(18,20,24,.13)}
+.sp-learning{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 26px;font-size:.8rem;color:var(--fg-3);font-variant-numeric:tabular-nums}
+.sp-learn h4{font:500 1rem/1.3 var(--f-body);letter-spacing:0;margin:0 0 14px;color:var(--fg)}
+.sp-learn p{margin:0 0 12px;line-height:1.45;color:var(--fg-2);font-size:inherit}
+.sp-learn .top{margin-bottom:46px}
+.sp-learn .plot{position:relative;margin-left:32px;height:180px;touch-action:pan-y}
+.sp-learn .score .plot{height:130px;margin-bottom:34px}
+.sp-learn svg{display:block;width:100%;height:100%;overflow:visible}
+.sp-learn path{fill:none;stroke:var(--accent);stroke-width:1;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-opacity:.7}
+.sp-learn path.average{stroke-width:3;stroke-opacity:1}
+.sp-learn path.luck{fill:rgba(18,20,24,.13);stroke:none}
+.sp-learn .tick{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+.sp-learn .tick span{position:absolute;right:100%;top:0;padding-right:7px;transform:translateY(-50%);line-height:1}
+.sp-learn .gen{position:absolute;top:100%;padding-top:6px;transform:translateX(-50%);line-height:1.2;white-space:nowrap}
+.sp-learn .cross{position:absolute;inset:0 auto 0 0;width:1px;background:var(--fg-3);opacity:0;pointer-events:none}
+.sp-learn .dot{position:absolute;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2px var(--bg);transform:translate(-50%,-50%)}
+.sp-learn .mean{position:absolute;width:32%;border-top:2px solid var(--fg);transform:translate(-50%,-50%)}
+.sp-learn .mean b{position:absolute;left:100%;padding-left:6px;transform:translateY(-50%);font-weight:500;color:var(--fg)}
+.sp-trips{margin:0;padding:0;list-style:none}
+.sp-trips li{display:grid;grid-template-columns:10.5em minmax(0,1fr) repeat(3,3.8em);gap:12px;align-items:center;padding:8px 0;font-size:.92rem;line-height:1.35;color:var(--fg-2)}
+.sp-trips b{font-weight:500;color:var(--fg);text-align:right;font-variant-numeric:tabular-nums}
+.sp-trips .track{display:flex;gap:2px;height:22px}
+.sp-trips .track i{flex:0 0 0;min-width:2px}
+.sp-trips .scale{align-items:end;padding:0;font-size:.8rem;text-align:right}
+.sp-trips .scale i{display:block;width:11px;height:11px;margin:0 0 5px auto}
+@media (max-width:1100px){.sp-worlds{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:700px){
+  .sp-worlds{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px}
+  .sp-learning{grid-template-columns:minmax(0,1fr)}
+  .sp-learn .top{margin-bottom:40px}
+  .sp-trips li{grid-template-columns:minmax(0,1fr) repeat(3,3.6em);gap:6px 8px}
+  .sp-trips .track{grid-column:1/-1;grid-row:2}
+  .sp-trips .scale .track{display:none}
+  .sp-choices li{grid-template-columns:minmax(0,1fr) 6.2em;gap:6px 14px}
+  .sp-choices .track{grid-column:1/-1;grid-row:2}
+  .sp-choices .track::before{top:-2px;bottom:-2px}
+  .sp-choices .scale .track{grid-row:1}
+  .sp-choices .scale .track span:last-child{transform:translateX(-100%)}
+}
+</style>
+</head>
+<body>
+
+<header class="site-nav over-hero">
+  <a class="brand" href="../index.html" aria-label="pinnit"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="16" r="6" fill="var(--accent)"/><circle cx="18.5" cy="32" r="5" fill="currentColor"/><circle cx="28.5" cy="16" r="4.1" fill="currentColor"/><circle cx="37.5" cy="32" r="3.3" fill="currentColor"/><circle cx="45" cy="16" r="2.5" fill="currentColor"/></svg><span class="wm" aria-hidden="true">p<span class="tt">ı</span>nn<span class="tt">ı</span>t</span></a>
+  <nav aria-label="Main">
+    <a href="../index.html#projects" aria-current="page">Projects</a>
+    <a href="../updates/index.html">Updates</a>
+    <a href="../tutorials/index.html" class="optional">Tutorials</a>
+    <a href="../index.html#about">About</a>
+  </nav>
+</header>
+
+<main>
+  <section class="p-hero sp-hero dark">
+    <canvas id="hero" role="img" aria-label="Two simulated spores from the same start, side by side. The random spore the line began with stays at the edge of its food. The bred spore swims from one patch of food to the next."></canvas>
+    <p class="side a"><b>Before: the random spore it began as</b>Food patches reached: <span id="n-before">0</span></p>
+    <p class="side b"><b>After: its descendant, bred for three skills</b>Food patches reached: <span id="n-after">0</span></p>
+    <div class="wrap">
+      <span class="eyebrow">Project P/05 · Artificial life</span>
+      <h1>Sporeling</h1>
+      <div class="row">
+        <p class="sub">An environment of simulated water where small creatures swim, feed and evolve. The aim is to use it later for testing reinforcement learning.</p>
+        <button class="btn" id="sp-play" type="button">Pause</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <p class="sp-cap">One recorded round, from the same start. Three breeding runs lie between the two. Over 16 other rounds, the bred spore averaged 3.75 patches.</p>
+  </div>
+
+  <section class="story sp-story" aria-label="The world and the spores in it, step by step" data-scripts="../assets/data/sporeling-world.js ../assets/data/sporeling-spore.js">
+    <div class="stage">
+      <div class="layer full" data-layer="world"><div id="sp-world"><svg role="img" aria-label="The whole world seen from above, with lines for the water, orange dots for food, rocks, carcasses and spores"><g id="sp-world-map"></g></svg></div></div>
+      <div class="layer" data-layer="spore"><div>
+        <div class="spore"><svg viewBox="0 0 360 236" id="sp-spore-body" role="img" aria-label="Spore 869 seen from above, drawn from its genes"></svg>
+          <span data-in="body" style="left:19%;top:10%">Front arms, 43% muscle</span><span data-in="body" style="left:19%;top:94%">Back arms, 67% sponge</span><span data-in="body" style="left:55%;top:14%">Mouth</span><span data-in="body" style="left:49%;top:84%">Trunk</span>
+          <span data-in="senses" style="left:27%;top:45%">Nose</span><span data-in="senses" style="left:85%;top:47%">What an eye sees</span></div>
+        <p class="note">Spore 869, which evolved in the open world, drawn from its genes.</p>
+      </div></div>
+      <div class="layer" data-layer="brain"><div>
+        <svg viewBox="0 0 600 400" role="img" aria-label="Schematic. Signals reach 12 brain cells from four eyes (44), six noses (30), limbs (30), taste and light (8), body state (7), touch and pain (6). The cells drive the front arms and the back arms, bite, hold on, slow down and divide."><g class="in"><path style="stroke-width:24.2" d="M178 40C240 40 235 177.7 294 177.7"/><path style="stroke-width:16.5" d="M178 104C240 104 235 198.1 294 198.1"/><path style="stroke-width:16.5" d="M178 168C240 168 235 214.6 294 214.6"/><path style="stroke-width:4.4" d="M178 232C240 232 235 225.0 294 225.0"/><path style="stroke-width:3.9" d="M178 296C240 296 235 229.2 294 229.2"/><path style="stroke-width:3.3" d="M178 360C240 360 235 232.7 294 232.7"/></g><g class="out"><path d="M412 177.5C457 177.5 432 45 474 45"/><path d="M412 186.5C457 186.5 432 107 474 107"/><path d="M412 195.5C457 195.5 432 169 474 169"/><path d="M412 204.5C457 204.5 432 231 474 231"/><path d="M412 213.5C457 213.5 432 293 474 293"/><path d="M412 222.5C457 222.5 432 355 474 355"/></g><circle class="skull" cx="350" cy="200" r="62"/><g class="cell"><circle cx="367.6" cy="209.6" r="8"/><circle cx="332.9" cy="210.4" r="8"/><circle cx="349.5" cy="180.0" r="8"/><circle cx="394.0" cy="200.0" r="8"/><circle cx="383.7" cy="228.3" r="8"/><circle cx="357.6" cy="243.3" r="8"/><circle cx="328.0" cy="238.1" r="8"/><circle cx="308.7" cy="215.0" r="8"/><circle cx="308.7" cy="185.0" r="8"/><circle cx="328.0" cy="161.9" r="8"/><circle cx="357.6" cy="156.7" r="8"/><circle cx="383.7" cy="171.7" r="8"/></g><text x="168" y="37" text-anchor="end">Four eyes<tspan class="n" x="168" dy="1.25em">44 signals</tspan></text><text x="168" y="101" text-anchor="end">Six noses<tspan class="n" x="168" dy="1.25em">30 signals</tspan></text><text x="168" y="165" text-anchor="end">Limbs<tspan class="n" x="168" dy="1.25em">30 signals</tspan></text><text x="168" y="229" text-anchor="end">Taste and light<tspan class="n" x="168" dy="1.25em">8 signals</tspan></text><text x="168" y="293" text-anchor="end">Body state<tspan class="n" x="168" dy="1.25em">7 signals</tspan></text><text x="168" y="357" text-anchor="end">Touch and pain<tspan class="n" x="168" dy="1.25em">6 signals</tspan></text><text x="482" y="51">Front arms</text><text x="482" y="113">Back arms</text><text x="482" y="175">Bite</text><text x="482" y="237">Hold on</text><text x="482" y="299">Slow down</text><text x="482" y="361">Divide</text><text x="350" y="288" text-anchor="middle">12 brain cells</text></svg>
+        <p class="note">Schematic, for spore 869, with its main actions. The thicker a band, the more signals it carries. Limbs report how hard they work and how the water pushes on them. Taste and light includes how strong each smell is.</p>
+      </div></div>
+    </div>
+    <div class="steps-col">
+      <div class="step" data-show="world" data-focus="water" data-view="128,80,256"><div>
+        <span class="eyebrow">The environment</span>
+        <h2>A world of water</h2>
+        <p>The water is a 2D fluid simulation, coupled both ways to the spores, so a spore swims only if its limbs move water. The edges wrap round.</p>
+        <p>This is one world at step 16,000. Its streams were much weaker by the end of the run.</p>
+      </div></div>
+      <div class="step" data-show="world" data-focus="light" data-view="139,24,70"><div>
+        <span class="eyebrow">The environment</span>
+        <h3>Food grows in the light</h3>
+        <p>Most of it grows in patches of light that drift slowly across the world.</p>
+      </div></div>
+      <div class="step" data-show="world" data-focus="matter" data-view="149,76,50"><div>
+        <span class="eyebrow">The environment</span>
+        <h3>Matter is never lost</h3>
+        <p>The total is fixed. It cycles between nutrients, food, bodies and carcasses.</p>
+      </div></div>
+      <div class="step" data-show="world" data-focus="spores" data-view="213,122,34"><div>
+        <span class="eyebrow">The environment</span>
+        <h3>110 spores, drawn to scale</h3>
+        <p>Survival depends mostly on energy. Food and carcasses supply it, and living, swimming, growing and biting use it. A spore with enough can divide. One that runs out collapses, and dies unless enough food drifts past. Wounds from other spores can also kill.</p>
+      </div></div>
+      <div class="step" data-show="spore" data-focus="body"><div>
+        <span class="eyebrow">A spore</span>
+        <h3>A body built from genes</h3>
+        <p>A trunk and jointed limbs, inherited with small mutations. On this spore the front arms row, and the back arms soak up food.</p>
+      </div></div>
+      <div class="step" data-show="spore" data-focus="senses"><div>
+        <span class="eyebrow">A spore</span>
+        <h3>Noses find the food</h3>
+        <p>Six noses, in orange, and four eyes. Food can be smelt but not seen.</p>
+      </div></div>
+      <div class="step" data-show="brain" data-focus="brain"><div>
+        <span class="eyebrow">A spore</span>
+        <h3>A small brain</h3>
+        <p>Most senses report several things at once. Each eye sends 11 signals, such as how close the nearest spore is and what colour it is.</p>
+        <p>All 125 signals are reduced to 12 brain cells, which decide what the body does. On this spore the muscles work in two groups, the front arms and the back arms. The wiring is inherited too.</p>
+        <p>Swimming well, hunting and reproducing earn no reward in themselves.</p>
+      </div></div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <dl class="specs">
+      <div><dt>Status</dt><dd><span class="tag live">Active</span><br>Building the environment</dd></div>
+      <div><dt>Long-term aim</dt><dd>A testbed for reinforcement learning</dd></div>
+      <div><dt>Type</dt><dd>Personal project</dd></div>
+      <div><dt>Water</dt><dd>2D lattice Boltzmann, 256 × 160 cells</dd></div>
+      <div><dt>Population</dt><dd>Up to 120 spores</dd></div>
+      <div><dt>Brains</dt><dd>Small recurrent networks, one per spore</dd></div>
+      <div><dt>Stack</dt><dd>Python · JAX</dd></div>
+      <div><dt>Hardware</dt><dd>One laptop GPU (NVIDIA T500)</dd></div>
+      <div><dt>Last update</dt><dd><a href="#updates" data-last-update="sporeling">See updates</a></dd></div>
+    </dl>
+
+    <section class="p-sec">
+      <header><span class="eyebrow">01</span><h2>Overview</h2></header>
+      <div class="sp-text">
+        <p class="lead">Sporeling is a simulated environment in which small creatures, called spores, swim, feed, divide and evolve. It is being developed as a future testbed for reinforcement learning.</p>
+        <p>The clearest result so far is about learning. Where the right answer changed from one life to the next, evolution favoured spores that learn fast. Where it never changed, spores were born knowing it. Spores that learn can also find their way back to a place where they ate.</p>
+        <p>Survival is harder. Many worlds die out, and most spores starve. Breeding on a single task has worked much better, producing spores that swim fast, find food or hold their place in a current. Turning those skills into survival is the open problem.</p>
+      </div>
+    </section>
+
+  </div>
+
+  <section class="story sp-story" aria-label="When learning pays, step by step">
+    <div class="stage">
+      <div class="layer" data-layer="choices"><div>
+          <ul class="sp-choices">
+            <li class="scale" aria-hidden="true"><span></span><span class="track"><span style="left:0">0%</span><span style="left:50%">50%, guessing</span><span style="left:100%">100%</span></span></li>
+            <li><span>Two spores before this breeding</span><span class="track"><i class="c-grey" style="left:90%;width:4%"></i></span><b>90 to 94%</b></li>
+            <li><span>Bred with learning, run 1</span><span class="track"><i class="c-accent" style="left:99%;width:1%"></i></span><b>99 to 100%</b></li>
+            <li><span>Bred with learning, run 2</span><span class="track"><i class="c-accent" style="left:98%;width:2%"></i></span><b>98 to 100%</b></li>
+            <li><span>The same spores, learning switched off</span><span class="track"><i class="c-data" style="left:46%;width:6%"></i></span><b>46 to 52%</b></li>
+          </ul>
+        
+        <p class="note">Share of right choices in the later half of life, from the lowest spore to the highest.</p>
+      </div></div>
+      <div class="layer" data-layer="speeds"><div>
+          <ul class="sp-key"><li><i class="line"></i>Average of three runs</li><li><i class="line thin"></i>Each run</li><li><i class="luck"></i>What luck alone would give</li></ul>
+        
+        <p class="note">Learning speed is the average of the parents, on a log scale. At 1, one meal settles what a spore thinks of a smell.</p>
+          <div class="sp-learning" id="sp-learning"></div>
+      </div></div>
+      <div class="layer" data-layer="trips"><div>
+          <ul class="sp-trips">
+            <li class="scale"><span></span><span class="track"></span><span><i class="c-accent"></i>Food</span><span><i class="c-data"></i>Empty spot</span><span><i class="c-grey"></i>Neither in time</span></li>
+            <li><span>Remembers</span><span class="track" aria-hidden="true"><i class="c-accent" style="flex-grow:45.7"></i><i class="c-data" style="flex-grow:0.5"></i><i class="c-grey" style="flex-grow:53.8"></i></span><b>46%</b><b>1%</b><b>54%</b></li>
+            <li><span>Learning switched off</span><span class="track" aria-hidden="true"><i class="c-accent" style="flex-grow:7.1"></i><i class="c-data" style="flex-grow:6.1"></i><i class="c-grey" style="flex-grow:86.7"></i></span><b>7%</b><b>6%</b><b>87%</b></li>
+            <li><span>False memory</span><span class="track" aria-hidden="true"><i class="c-accent" style="flex-grow:0.6"></i><i class="c-data" style="flex-grow:54.6"></i><i class="c-grey" style="flex-grow:44.7"></i></span><b>1%</b><b>55%</b><b>45%</b></li>
+          </ul>
+        
+        <p class="note">Where trips end when the food has no smell. The food and the empty spot are equally far away.</p>
+      </div></div>
+    </div>
+    <div class="steps-col">
+      <div class="step" data-show="choices" data-focus="smells"><div>
+        <span class="eyebrow">Learning</span>
+        <h2>When does learning pay?</h2>
+        <p>A spore can be born knowing something, or learn it during its life. Here it meets two smells: one is food, the other is poison. After each meal, a hand-written rule changes how strongly it feels that smell.</p>
+        <p>Bred spores choose at random at first. After one meal, their next choice is right at least 90% of the time.</p>
+      </div></div>
+      <div class="step" data-show="speeds" data-focus="never"><div>
+        <span class="eyebrow">Learning</span>
+        <h3>The same smell is always food</h3>
+        <p>How fast a spore learns is inherited, so breeding can change it. Over 20 generations in a world that never changes, it moved no more than luck would explain.</p>
+      </div></div>
+      <div class="step" data-show="speeds" data-focus="life"><div>
+        <span class="eyebrow">Learning</span>
+        <h3>The smell changes every life</h3>
+        <p>Fast learners took over within two generations, in all three runs.</p>
+      </div></div>
+      <div class="step" data-show="speeds" data-focus="within"><div>
+        <span class="eyebrow">Learning</span>
+        <h3>It also swaps halfway through a life</h3>
+        <p>Again, fast learners took over in all three runs.</p>
+      </div></div>
+      <div class="step" data-show="speeds" data-focus="scores"><div>
+        <span class="eyebrow">Learning</span>
+        <h3>Born knowing, or able to learn</h3>
+        <p>With learning switched off, spores from the unchanging world keep 94% of their score. Those from the changing worlds score nothing.</p>
+        <p>Being born with the answer has a price. In a world that changes every life, spores from the unchanging world score 2.3, against 5.2 for spores bred there.</p>
+      </div></div>
+      <div class="step" data-show="trips" data-focus="place"><div>
+        <span class="eyebrow">Memory</span>
+        <h3>Finding the way back</h3>
+        <p>A spore finds food by its smell and is then moved. The food returns to the same spot without any smell, and the only guides are three landmarks. At a meal, a second hand-written rule stores how strong each one smells there.</p>
+        <p>Bred spores got back on 46% of trips. With learning off they managed 7%, no better than their 6% at the empty spot.</p>
+      </div></div>
+      <div class="step" data-show="trips" data-focus="false"><div>
+        <span class="eyebrow">Memory</span>
+        <h3>A false memory</h3>
+        <p>Given the smells of the empty spot instead, the same spores went there on 55% of trips, and almost never to the food.</p>
+      </div></div>
+      <div class="step" data-show="trips" data-focus="limits"><div>
+        <span class="eyebrow">Learning</span>
+        <h3>The limits</h3>
+        <p>In the first task, evolution mostly picked fast learners from the mix it was given, rather than building faster learning step by step. In the second, most of the skill came from the hand-written rule and earlier breeding. These spores also adapt badly: when the food moved and smelt again, they found it in only about one life in six. Learning is free in both tasks, so they cannot show whether it would fade where it is not needed.</p>
+      </div></div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <details class="more-data"><summary>How the learning tests were run</summary>
+      <div class="sp-text">
+        <p><strong>Two smells.</strong> Each spore lives alone, with its energy topped up. Bred spores are the best four of each of two earlier runs, over 32 lives each. The two spores before breeding had 16 lives each.</p>
+        <p><strong>Three worlds.</strong> All nine runs began with the same 64 spores and the same mix of learning speeds. The band is where luck alone would leave the average, 95% of the time. Scores are good minus bad patches in a life, over 16 fresh lives, averaged over the eight families of each run.</p>
+        <p><strong>Remembering a place.</strong> A trip ends after 100 decisions if neither spot is reached. Each bar is the same eight spores, the best four of each of two runs that began with the same group, over 16 lives each. Some rows add up to 101% because of rounding.</p>
+      </div>
+    </details>
+
+    <section class="p-sec">
+      <header><span class="eyebrow">02</span><h2>Survival in the open world</h2></header>
+      <div class="sp-text">
+        <p>Of the 11 most recent worlds, six died out, three were still populated at the time limit and two were stopped early. Starvation caused 71% of nearly 12,000 deaths.</p>
+        <figure class="fig">
+          <div class="sp-worlds" id="sp-worlds"></div>
+          <figcaption>Spores alive over time in each world. Every chart runs from 0 to 240,000 steps and from 0 to 120 spores. The worlds come from two runs, and those in one run are related.</figcaption>
+        </figure>
+        <figure class="fig">
+          <ul class="sp-deaths" role="img" aria-label="Causes of death: 8,474 starved, 3,405 killed, 84 of old age"><li class="c-accent" style="flex:8474"></li><li class="c-data" style="flex:3405"></li><li class="c-grey" style="flex:84"></li></ul>
+          <ul class="sp-key"><li><i class="c-accent"></i>Starved<b>8,474</b></li><li><i class="c-data"></i>Killed<b>3,405</b></li><li><i class="c-grey"></i>Old age<b>84</b></li></ul>
+          <figcaption>Causes of death in the same 11 worlds.</figcaption>
+        </figure>
+        <p>One possible reason, not yet tested directly, is that a spore must swim, find food and manage its energy all at once before any one of these pays off.</p>
+      </div>
+    </section>
+
+  </div>
+
+  <section class="story sp-story" aria-label="Spores bred for one skill, step by step" data-scripts="../assets/data/sporeling-swimmers.js ../assets/data/sporeling-smell.js ../assets/sp-moving.js ../assets/data/sporeling-holding.js ../assets/sp-holding.js">
+    <div class="stage">
+      <div class="layer" data-layer="swimmers"><div class="sp-film" data-film="swimmers">
+          <div class="lanes">
+            <div><p><b>Spore 869</b> 46 cells per unit of energy</p><canvas data-side="0" role="img" aria-label="Spore 869 barely moves from its start"></canvas></div>
+            <div><p><b>Bred to swim cheaply</b> 392 cells per unit of energy</p><canvas data-side="1" role="img" aria-label="The spore bred to swim cheaply moves a little further"></canvas></div>
+            <div><p><b>Bred to swim fast</b> 211 cells per unit of energy</p><canvas data-side="2" role="img" aria-label="The spore bred for speed crosses the whole picture"></canvas></div>
+          </div>
+          <button class="btn play" type="button">Pause</button>
+        
+        <p class="note">The same length of time at the same scale, in still water. Both bred spores swim backwards. Energy figures are averages over 12 other rounds.</p>
+      </div></div>
+      <div class="layer" data-layer="smell"><div class="sp-film" data-film="smell">
+          <div class="pair">
+            <div><p><b>Food as usual</b></p><canvas data-side="0" role="img" aria-label="With the smell of food, the spore swims to one patch after another"></canvas></div>
+            <div><p><b>Food hidden</b></p><canvas data-side="1" role="img" aria-label="Without the smell, the spore wanders and never reaches the place where the food would be"></canvas></div>
+          </div>
+          <button class="btn play" type="button">Pause</button>
+        
+        <p class="note">The same spore from the same start. The dashed circle marks the food or, on the right, where it would be.</p>
+      </div></div>
+      <div class="layer" data-layer="holding"><div class="sp-film" id="sp-holding">
+          <div class="picture">
+            <canvas aria-hidden="true"></canvas>
+            <svg viewBox="13 13.5 35 19" role="img" aria-label="A spore swims up a current by a winding path to a patch of food, then stays beside it, facing into the current"><path class="trail"/><g class="spore"></g></svg>
+            <svg viewBox="0 0 1155 627" aria-hidden="true"><circle class="at" cx="613" cy="131" r="5"/><text x="599" y="137" text-anchor="end">Start</text><text x="303" y="464" text-anchor="middle">Food</text><text x="825" y="360">Its smell</text><text x="66" y="89">Current</text><path class="arrow" d="M66 109h96m-11 -7l11 7l-11 7"/></svg>
+          </div>
+          <button class="btn play" type="button">Pause</button>
+        
+        <p class="note">One recorded round. The streaks follow the recorded flow from random starting places.</p>
+      </div></div>
+    </div>
+    <div class="steps-col">
+      <div class="step" data-show="swimmers" data-focus="swim"><div>
+        <span class="eyebrow">Breeding</span>
+        <h2>Bred for one skill</h2>
+        <p>To separate skill from survival, spores were bred on one task at a time, with their energy topped up. The best 16 of 64 breed in each generation, for 40 generations.</p>
+      </div></div>
+      <div class="step" data-show="swimmers" data-focus="swim"><div>
+        <span class="eyebrow">Breeding</span>
+        <h3>Fast, or cheap</h3>
+        <p>Bred for speed, a spore crosses the picture. Bred to save energy, it goes a shorter way on far less.</p>
+      </div></div>
+      <div class="step" data-show="smell" data-focus="smell"><div>
+        <span class="eyebrow">Breeding</span>
+        <h3>Finding food by smell</h3>
+        <p>Some early winners scored well without the intended skill. The first ones bred to face a target never turned: they swam backwards, which soon leaves everything in front.</p>
+        <p>So the target is also hidden. This spore reached 3.4 patches of food a round, and 0.25 when it could neither smell nor eat them.</p>
+      </div></div>
+      <div class="step" data-show="holding" data-focus="hold"><div>
+        <span class="eyebrow">Breeding</span>
+        <h3>Holding still in a current</h3>
+        <p>Over 16 other rounds, this spore was at the food 70% of the time, and never when the smell was hidden. The best spore of a second run managed 66%.</p>
+      </div></div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="p-sec">
+      <header><span class="eyebrow">03</span><h2>Skill by skill</h2></header>
+      <div class="sp-text">
+        <figure class="fig">
+          <div class="sp-bars" data-bars="skills"></div>
+          <figcaption>Spore 869 against the best spore after breeding, on a separate scale for each task. The best is picked from several families, so its scores are a little flattering. Thin lines are standard errors, where recorded. Hidden means the target can be neither smelt nor seen. Second runs gave 0.67, 1.9 and 1.27 for the lower three tasks. Cheap swimming comes from one starting seed, and partly from a slower life: at full pace this spore manages 116, 2.5 times spore 869.</figcaption>
+        </figure>
+        <p>Breeding only the body, only the brain, or both shows which changes are enough. In two runs each, the body alone was enough for speed and the brain alone for finding food, though in one food run the body alone did about as well. When both change, they usually come to depend on each other.</p>
+        <figure class="fig">
+          <div class="sp-bars" data-bars="parts"></div>
+          <ul class="sp-key"><li><i class="c-accent"></i>First run</li><li><i class="c-data"></i>Second run</li></ul>
+          <figcaption>The best spore of each of two runs, by what could change. The second food run is not the one quoted above, and had 20 generations; the others had 40.</figcaption>
+        </figure>
+        <p>These skills came from breeding. The two swimming winners also practised between generations, but the same runs without practice did as well. Practising within a life was unreliable, and often made spores worse.</p>
+      </div>
+    </section>
+
+    <section class="p-sec">
+      <header><span class="eyebrow">04</span><h2>Combining skills</h2></header>
+      <div class="sp-text">
+        <p>Spores were then bred for several skills at once. In both runs, the best three-skill spore beat the food specialist at food and the carcass specialist at carcasses, but swam at only about 40% of the speed specialist’s pace.</p>
+        <figure class="fig">
+          <div class="sp-bars" data-bars="blends"></div>
+          <ul class="sp-key"><li><i class="c-grey"></i>Bred for one skill</li><li><i class="c-data"></i>Two skills</li><li><i class="c-accent"></i>Three skills</li></ul>
+          <figcaption>Each skill was tested alone. Two-skill spores were bred for food and speed. Both three-skill spores descend from the same two-skill spore. Thin lines are standard errors, where recorded.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="p-sec">
+      <header><span class="eyebrow">05</span><h2>From skills to survival</h2></header>
+      <div class="sp-text">
+        <p>In the survival test, energy is no longer topped up, and four patches of food and four carcasses come and go, one at a time. The test has its own rules: a steady hunger is added, food holds less energy, and hard strokes cost less extra than in the open world.</p>
+        <p>Two separate lines have come out of it, each from a single run: a glider that uses 43% less energy while waiting than while chasing but hardly eats carcasses, and an eater that gains far more from them but saves nothing.</p>
+        <figure class="fig">
+          <div class="sp-bars" data-bars="survival"></div>
+          <figcaption>Averages over 16 rounds that both spores met. Thin lines are standard errors. The band is the range of ten bred spores that were kept from swimming.</figcaption>
+        </figure>
+        <p>No spore does both yet, and neither line has clearly outlasted spores that do not swim at all.</p>
+        <figure class="fig sp-film" data-film="life" data-scripts="../assets/data/sporeling-life.js ../assets/sp-life.js ../assets/sp-moving.js">
+          <div class="water"><canvas data-side="0" role="img" aria-label="A spore swims to three patches of food, eats none of the carcasses, and loses its colour as its energy runs out"></canvas></div>
+          <svg class="energy" role="img" aria-label="Its energy falls, rises at each of three meals, then runs down to nothing"></svg>
+          <button class="btn play" type="button">Pause</button>
+          <figcaption>One life of the glider in the survival test. It has three meals of food, eats none of the carcasses, and starves about three quarters of the way through, which is typical for it. Its colour is drawn to fade as its energy runs out.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="p-sec" id="updates">
+      <header><span class="eyebrow">06</span><h2>Updates</h2></header>
+      <div data-updates="sporeling"><p><a href="../updates/index.html?project=sporeling">All updates</a></p></div>
+    </section>
+
+    <section class="p-sec">
+      <header><span class="eyebrow">07</span><h2>Next steps</h2></header>
+      <div class="sp-text">
+        <p>The immediate work is on the environment: rules under which skill pays, and worlds that last. Two possible experiments are breeding gliders and eaters together, with two parents for each child, and placing bred spores in the open world, which has not been tried. An open question is whether learning fades in an unchanging world once it costs energy.</p>
+        <p>Once the environment is ready, the aim is to use it to test reinforcement learning methods. Spores already carry a simple one, a small actor-critic separate from the learning rules above, but so far it has helped little. No other standard method has been tested here.</p>
+      </div>
+    </section>
+
+    <a class="p-next" href="foilprint.html">
+      <div><small>Next project · P/04</small><strong>foilprint</strong></div>
+      <span aria-hidden="true">→</span>
+    </a>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>pinnit lab · 2026</span>
+    <a href="../index.html#projects">All projects</a>
+    <a href="#">Back to top ↑</a>
+  </div>
+</footer>
+
+<script src="../assets/lab.js"></script>
+<script src="../assets/data/updates.js"></script>
+<script src="../assets/updates.js"></script>
+<script src="../assets/lazy.js"></script>
+<script src="../assets/data/sporeling-hero.js"></script>
+<script src="../assets/sp-hero.js"></script>
+<script src="../assets/data/sporeling-worlds.js"></script>
+<script src="../assets/data/sporeling-learning.js"></script>
+<script src="../assets/sp-charts.js"></script>
+<script src="../assets/sp-story.js"></script>
+</body>
+</html>

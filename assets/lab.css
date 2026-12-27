@@ -12,6 +12,7 @@
      5. legacy pages   the older notes and tutorials: their own variables remapped onto these tokens
      6-7. project pages
      8. media          full-width video bands
+     9. updates        the Updates page and the project timelines
 */
 
 /* ---------- 1. tokens ---------- */
@@ -327,3 +328,46 @@ body.legacy svg rect[width="300"][height="200"]{opacity:.35}
   .story .step > div{background:rgba(8,9,11,.82);backdrop-filter:blur(6px);padding:18px 18px 20px;border:1px solid var(--line)}
   .story .stage-ro{left:var(--gutter);bottom:10px}
 }
+
+/* ---------- 9. project updates (assets/updates.js) ---------- */
+/* the timeline on a project page */
+#updates{scroll-margin-top:var(--nav-h)}
+.u-line{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.u-line a{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,6fr) minmax(0,3fr);gap:clamp(16px,2.4vw,36px);align-items:center;
+  padding:18px 0;border-bottom:1px solid var(--line);text-decoration:none}
+.u-line time,.u-post time{font-family:var(--f-mono);font-size:.74rem;letter-spacing:.06em;color:var(--fg-3)}
+.u-line strong{font-family:var(--f-display);font-weight:400;font-size:clamp(1.15rem,1.7vw,1.45rem);letter-spacing:-.015em;line-height:1.2;
+  text-decoration:underline;text-decoration-color:transparent;text-decoration-thickness:1px;text-underline-offset:5px;transition:text-decoration-color .2s}
+.u-line a:hover strong{text-decoration-color:var(--accent)}
+.u-from{display:flex;flex-direction:column;gap:4px;font-size:.95rem;color:var(--fg-2)}
+.u-thumb{overflow:hidden}
+.u-thumb img{width:100%;height:auto;transition:transform .4s}
+.u-line a:hover .u-thumb img{transform:scale(1.03)}
+.u-all{margin:22px 0 0;font-size:.95rem}
+/* the Updates page */
+.u-head{padding-block:clamp(56px,9vw,120px) 40px}
+.u-head h1{font-size:clamp(3rem,7.5vw,6.5rem);font-weight:200;letter-spacing:-.05em;line-height:.95}
+.u-filter{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:28px}
+.u-filter button{font:inherit;font-size:.9rem;line-height:1.3;color:var(--fg-2);background:transparent;border:1px solid var(--line-2);border-radius:2px;padding:9px 14px;cursor:pointer}
+.u-filter button:hover{border-color:var(--fg);color:var(--fg)}
+.u-filter button[aria-pressed="true"]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.u-post{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,8fr);gap:clamp(16px,4vw,64px);padding-block:clamp(40px,5vw,72px);
+  border-top:1px solid var(--line);scroll-margin-top:var(--nav-h)}
+.u-post header{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.u-post h2{font-size:clamp(1.7rem,3vw,2.6rem);font-weight:300;line-height:1.08;margin-bottom:26px}
+.u-post h2 a{text-decoration:none}
+.u-post figure{margin:0}
+.u-post figure img{width:100%;height:auto}
+.u-post figcaption{margin-top:12px;font-size:.88rem;line-height:1.5;color:var(--fg-3);max-width:52em}
+.u-text{margin-top:22px;max-width:42em}
+.u-text p{margin:0 0 14px}
+.u-text code{font-family:var(--f-mono);font-size:.88em}
+@media (max-width:760px){
+  .u-post{grid-template-columns:minmax(0,1fr)}
+  .u-post header{flex-direction:row;align-items:baseline;gap:16px}
+  .u-line a{grid-template-columns:minmax(0,1fr) 34%;gap:6px 16px}
+  .u-line a>time,.u-from{grid-column:1;grid-row:1;align-self:end}
+  .u-line strong{grid-column:1;grid-row:2;align-self:start}
+  .u-thumb{grid-column:2;grid-row:1/3}
+}
+@media (prefers-reduced-motion: reduce){.u-thumb img{transition:none}.u-line a:hover .u-thumb img{transform:none}}

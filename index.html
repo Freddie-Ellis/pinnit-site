@@ -115,6 +115,13 @@
 .more{display:inline-block;margin-top:22px;font-family:var(--f-mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;color:var(--fg-2)}
 .more:hover{color:var(--fg)}
 
+/* planned projects: a short list under the cards, one row each, linked to an outside page until there is a project page */
+.planned{margin-top:clamp(48px,6vw,80px)}
+.planned h3{font-size:clamp(1.6rem,2.2vw,2rem);font-weight:300;margin:0 0 20px}
+.planned .rows a{grid-template-columns:minmax(0,1fr) auto}
+.planned .rows div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--line)}
+.planned .rows small{max-width:44em}
+
 /* ---------- about ---------- */
 .about-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(40px,6vw,96px);align-items:start}
 .about-grid h2{font-size:clamp(2.2rem,4.6vw,4rem);font-weight:300;margin-top:18px}
@@ -137,6 +144,7 @@
   <a class="brand" href="index.html" aria-label="pinnit"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="16" r="6" fill="var(--accent)"/><circle cx="18.5" cy="32" r="5" fill="currentColor"/><circle cx="28.5" cy="16" r="4.1" fill="currentColor"/><circle cx="37.5" cy="32" r="3.3" fill="currentColor"/><circle cx="45" cy="16" r="2.5" fill="currentColor"/></svg><span class="wm" aria-hidden="true">p<span class="tt">ı</span>nn<span class="tt">ı</span>t</span></a>
   <nav aria-label="Main">
     <a href="#projects">Projects</a>
+    <a href="updates/index.html">Updates</a>
     <a href="tutorials/index.html" class="optional">Tutorials</a>
     <a href="#about">About</a>
   </nav>
@@ -173,7 +181,25 @@
         </div>
       </div>
 
-      <a class="project" href="projects/foilprint.html">
+      <a class="project" href="projects/sporeling.html">
+        <div class="media" data-film="card" data-scripts="assets/data/sporeling-card.js assets/sp-moving.js">
+          <canvas data-side="0" role="img" aria-label="A simulated spore swims from one patch of food to the next"></canvas>
+          <span class="idx">P/05</span>
+          <span class="cap">A bred spore finding food, one recorded round</span>
+        </div>
+        <div class="txt">
+          <div class="tags"><span class="tag live">Active</span><span class="tag">Artificial life</span><span class="tag">Simulation</span></div>
+          <h3>Sporeling</h3>
+          <p>An environment of simulated water where small creatures swim, feed and evolve. The aim is to use it later for testing reinforcement learning.</p>
+          <div class="kpi">
+            <div><b>120</b><span>spores at most in a world</span></div>
+            <div><b>256 × 160</b><span>cells of water</span></div>
+          </div>
+          <span class="go">Read the project <i>→</i></span>
+        </div>
+      </a>
+
+      <a class="project flip" href="projects/foilprint.html">
         <div class="media">
           <canvas id="foil-morph" aria-label="Aerofoil outlines morphing between NACA 4-digit shapes"></canvas>
           <span class="idx">P/04</span>
@@ -191,7 +217,7 @@
         </div>
       </a>
 
-      <a class="project flip" href="projects/rl-gust-control.html">
+      <a class="project" href="projects/rl-gust-control.html">
         <div class="media">
           <video data-src="assets/media/rlgc-card-orbit.mp4" poster="assets/media/rlgc-card-orbit.jpg" autoplay muted loop playsinline preload="none"
                  aria-label="Orbit around the UAV at 15 degrees angle of attack: wall pressure on the skin and the two leading edge vortices on four crossflow slices"></video>
@@ -210,7 +236,7 @@
         </div>
       </a>
 
-      <a class="project" href="projects/neurolume.html">
+      <a class="project flip" href="projects/neurolume.html">
         <div class="media">
           <video data-src="assets/media/nl-card.mp4" poster="assets/media/nl-card.jpg" autoplay muted loop playsinline preload="none"
                  aria-label="A neural network drawn by Neurolume, its connections changing in brightness as it trains"></video>
@@ -223,13 +249,13 @@
           <p>An open source viewer for PyTorch and Keras models. It draws a network as an interactive diagram from the model object, with feature maps and systems of networks, and follows it while it trains.</p>
           <div class="kpi">
             <div><b>20k</b><span>weights drawn per layer</span></div>
-            <div><b>0.1.7</b><span>release on PyPI</span></div>
+            <div><b>0.1.9</b><span>release on PyPI</span></div>
           </div>
           <span class="go">Read the project <i>→</i></span>
         </div>
       </a>
 
-      <a class="project flip" href="projects/tl-pinns.html">
+      <a class="project" href="projects/tl-pinns.html">
         <div class="media">
           <video data-src="assets/media/tlpinn-card.mp4" poster="assets/media/tlpinn-card.jpg" autoplay muted loop playsinline preload="none"
                  aria-label="Vortex shedding behind a cylinder at Re 100, from the DNS"></video>
@@ -247,6 +273,24 @@
           <span class="go">Read the project <i>→</i></span>
         </div>
       </a>
+
+      <div class="planned">
+        <h3>Planned</h3>
+        <ul class="rows">
+          <li><a href="https://www.kaggle.com/competitions/the-pokemon-company-ptcg-ai-battle-challenge-playground">
+            <span><strong>Pokémon TCG agent</strong><small>An agent to play the Pokémon Trading Card Game, a two player game of chance and hidden information, for The Pokémon Company's competition on Kaggle.</small></span>
+            <span class="tag">Kaggle</span>
+          </a></li>
+          <li><div>
+            <span><strong>3D wing surrogate</strong><small>A surrogate model for the flow over three-dimensional wings, trained on a public dataset of RANS solutions.</small></span>
+            <span class="tag">Public data</span>
+          </div></li>
+          <li><a href="https://arxiv.org/abs/2611.04571">
+            <span><strong>Wing in ground effect</strong><small>A surrogate model for a wing close to the ground, as on a racing car, trained on Ground-Wing: 770 RANS simulations of 194 wing configurations.</small></span>
+            <span class="tag">FluidsBench</span>
+          </a></li>
+        </ul>
+      </div>
     </div>
   </section>
 
@@ -254,15 +298,28 @@
   <section class="media-band" aria-label="CFD of the RL gust control UAV">
     <video data-src="assets/media/rlgc-sweep.mp4" poster="assets/media/rlgc-sweep.jpg" autoplay muted loop playsinline preload="none"
            aria-label="The UAV in RANS CFD as the angle of attack sweeps from 0 to 25 degrees: wall pressure, and the leading edge vortices on two planes"></video>
-    <p class="cap">RL gust control · RANS (simpleFoam, k-ω SST), α swept 0° to 25° and back. Wall C<sub>p</sub> −3 (red) to 1 (blue); the dark blue shapes are the slow moving vortex cores on the planes x = 344 mm and x = 551 mm.</p>
+    <p class="cap">RL gust control · RANS (simpleFoam, k-ω SST), α swept 0° to 25° and back. Wall C<sub>p</sub> −3 (red) to 1 (blue), and flow speed on the planes x = 344 mm and x = 551 mm.</p>
     <a class="chip" href="projects/rl-gust-control.html">Open in 3D →</a>
+  </section>
+
+  <!-- the newest updates from every project, drawn by assets/updates.js -->
+  <section class="band" id="updates">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <span class="eyebrow">02 · Updates</span>
+          <h2 style="margin-top:18px">Updates</h2>
+        </div>
+      </div>
+      <div data-updates=""><p><a href="updates/index.html">All updates</a></p></div>
+    </div>
   </section>
 
   <!-- about -->
   <section class="band" id="about">
     <div class="wrap about-grid">
       <div>
-        <span class="eyebrow">02 · About</span>
+        <span class="eyebrow">03 · About</span>
         <h2>About</h2>
       </div>
       <div>
@@ -653,6 +710,8 @@
 })();
 </script>
 
+<script src="assets/data/updates.js"></script>
+<script src="assets/updates.js"></script>
 <script src="assets/lazy.js"></script>
 <script src="assets/data/foilprint-card.js"></script>
 <script>
