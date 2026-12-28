@@ -10,6 +10,18 @@
      text     paragraphs, as HTML */
 window.PINNIT_UPDATES = [
   {
+    id: "foilprint-aoa", date: "2026-12-28", project: "foilprint",
+    title: "At angles it never saw, foilprint scores 88.33",
+    image: "foilprint-aoa.webp",
+    alt: "Left, the angles of attack of the training airfoils, from −2.5° to 12.5°, with the test airfoils in two groups outside that range. Right, sorted surface pressure errors of the 196 test airfoils: most are near 1%, and two are at 99% and 159%.",
+    caption: "Left: angle of attack, 1° bins. Right: official surface pressure error, sorted.",
+    text: [
+      "FluidsBench's extrapolation split trains on 804 airfoils between −2.5° and 12.5° and tests on 196 outside that range. foilprint scores 88.33, with a median surface pressure error of 0.95%.",
+      "Two airfoils with separated flow cost 4.9 of the 11.7 points lost, because the model predicts attached flow. The best 14 other published entries lose 4.2 to 5.1 points on the same two.",
+      "The rest of the gap to the best published score, 90.18, is in the flow field. On the other 194 airfoils the mean velocity error is 0.94%, against 0.40% for that entry."
+    ]
+  },
+  {
     id: "neurolume-attention", date: "2026-12-27", project: "neurolume",
     title: "Attention layers are drawn head by head",
     image: "neurolume-attention.webp",

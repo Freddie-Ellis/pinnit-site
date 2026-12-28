@@ -1,8 +1,10 @@
-/* foilprint page: three charts with one dot per aerofoil.
+/* foilprint page: the per-airfoil charts.
    #fp-errors: the final models' pressure error on the 200 test aerofoils, full and scarce, stacked along a log axis.
    #fp-cases:  640 validation aerofoils, pressure error against angle of attack, with the shape and drag of the nearest
                dot on hover.
    #fp-drag:   640 validation aerofoils, predicted against CFD drag, moving between the network's own drag and the corrected one.
+   #fp-aoa:    the angle of attack split: airfoils per 1° bin, and the 196 test airfoils' sorted surface pressure errors.
+               Hover gives an error only, never an angle, so that no test airfoil can be identified.
    Data: assets/data/foilprint-validation.js, from tools/build_foilprint_validation.py. */
 (function () {
   "use strict";
@@ -12,11 +14,12 @@
   const CASE_X = [-5, 15], CASE_Y = [0.1, 1000];
   const DRAG = [0, 0.05], DRAG_STEP = 0.01, SEPARATED = 0.034;   // the two dots above SEPARATED and far off the line are labelled
   const MOVE_MS = 700;                       // the drag dots' move between the two states
+  const AOA_ERR = [0.1, 300], AOA_TICKS = [0.1, 1, 10, 100], AOA_STEP = 20;   // surface pressure error, %; airfoils per grid line
   const HOVER_PX = 40;                       // how near the pointer must be to a dot
 
   const V = window.FOILPRINT_VALIDATION;
-  const errRoot = document.getElementById("fp-errors"), caseRoot = document.getElementById("fp-cases"), dragRoot = document.getElementById("fp-drag");
-  if (!V || !errRoot || !caseRoot || !dragRoot) return;
+  const errRoot = document.getElementById("fp-errors"), caseRoot = document.getElementById("fp-cases"), dragRoot = document.getElementById("fp-drag"), aoaRoot = document.getElementById("fp-aoa");
+  if (!V || !errRoot || !caseRoot || !dragRoot || !aoaRoot) return;
   const NS = "http://www.w3.org/2000/svg", MONO = "IBM Plex Mono, monospace";
   const INK = "#121418", INK3 = "#6f747c", BLUE = "#1f6fd1", ACCENT = "#e2501f", GRID = "rgba(18,20,24,0.09)", PAGE = "#f3f2ee";
   const el = (name, attrs, parent) => { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
@@ -29,7 +32,7 @@
     let now = -1;
     const hide = () => { now = -1; tip.style.opacity = 0; ring.setAttribute("opacity", 0); };
     const pick = (i) => {
-      now = i; const [x, y] = at(i), W = root.querySelector(".chart").clientWidth;
+      now = i; const [x, y] = at(i), W = svg.parentNode.clientWidth;
       ring.setAttribute("cx", x); ring.setAttribute("cy", y); ring.setAttribute("opacity", 1);
       show(tip, i); tip.style.opacity = 1;
       const half = tip.offsetWidth / 2, below = y < tip.offsetHeight + 20;
@@ -186,7 +189,41 @@
   }
   for (const b of buttons) b.addEventListener("click", () => setState(b.dataset.state === "on"));
 
-  const draw = () => { drawErrors(); drawCases(); drawDrag(); };
+  // ---- 4. the angle of attack split: airfoils per bin, and sorted test errors ----
+  const A = V.aoa;
+  function drawAoa() {
+    const [left, right] = aoaRoot.querySelectorAll(".chart svg"), W = Math.max(280, left.parentNode.clientWidth || 400);
+    const M = { l: 44, r: 10, t: 12, b: 46 }, PW = W - M.l - M.r, PH = 260, H = M.t + PH + M.b;
+    for (const s of [left, right]) { s.setAttribute("viewBox", `0 0 ${W} ${H}`); s.replaceChildren(); }
+
+    const n = A.binStart.length, most = Math.max(...A.training.map((v, i) => v + A.test[i])), top = Math.ceil(most / AOA_STEP) * AOA_STEP;
+    const X = (a) => M.l + (a - A.binStart[0]) / n * PW, Y = (v) => M.t + (1 - v / top) * PH;
+    for (let v = 0; v <= top; v += AOA_STEP) {
+      el("line", { x1: M.l, x2: M.l + PW, y1: Y(v), y2: Y(v), stroke: GRID }, left);
+      text(left, M.l - 8, Y(v) + 4, v, { "text-anchor": "end" });
+    }
+    A.binStart.forEach((a, i) => {
+      const x = X(a) + 1, w = PW / n - 2, train = A.training[i], test = A.test[i];
+      if (train) el("rect", { x, width: w, y: Y(train), height: Y(0) - Y(train), fill: BLUE }, left);
+      if (test) el("rect", { x, width: w, y: Y(train + test), height: Y(train) - Y(train + test) - (train ? 2 : 0), fill: ACCENT }, left);
+    });
+    for (let a = -5; a <= 15; a += 5) text(left, X(a), M.t + PH + 20, `${a}°`.replace("-", "−"), { "text-anchor": "middle" });
+    text(left, M.l + PW / 2, H - 6, "Angle of attack", { "text-anchor": "middle" });
+
+    const L = Math.log10, e = A.surfacePressure, m = median(e);
+    const x = (i) => M.l + (i + 0.5) / e.length * PW, y = (v) => M.t + (L(AOA_ERR[1]) - L(v)) / (L(AOA_ERR[1]) - L(AOA_ERR[0])) * PH;
+    for (const v of AOA_TICKS) {
+      el("line", { x1: M.l, x2: M.l + PW, y1: y(v), y2: y(v), stroke: GRID }, right);
+      text(right, M.l - 8, y(v) + 4, `${v}%`, { "text-anchor": "end" });
+    }
+    e.forEach((v, i) => el("circle", { cx: x(i), cy: y(v), r: 3, fill: ACCENT, "fill-opacity": 0.75 }, right));
+    el("line", { x1: M.l, x2: M.l + PW, y1: y(m), y2: y(m), stroke: INK, "stroke-width": 1.5, "stroke-dasharray": "6 4" }, right);
+    text(right, M.l + 4, y(m) - 8, `Median ${pct(m)}`, { fill: INK });
+    text(right, M.l + PW / 2, H - 6, "Surface pressure error, sorted", { "text-anchor": "middle" });
+    hover(aoaRoot, right, e.length, (i) => [x(i), y(e[i])], e.map((_, i) => i), (tip, i) => { tip.textContent = `Surface pressure error ${pct(e[i])}`; });
+  }
+
+  const draw = () => { drawErrors(); drawCases(); drawDrag(); drawAoa(); };
   draw(); setState(false);
   let lastW = innerWidth;
   addEventListener("resize", () => { if (innerWidth !== lastW) { lastW = innerWidth; draw(); } });

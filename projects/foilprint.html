@@ -44,20 +44,23 @@
 .fpl .fpx-ui{margin:0 0 26px}
 .legend .ramp{width:72px;height:8px;border-radius:0;background:linear-gradient(to right,#a8c5e8,#3a7ecd,#0c2d60)}
 @media (max-width:700px){.fpl{grid-template-columns:minmax(0,1fr)}}
-/* results tables and the three per-airfoil charts (assets/fp-validation.js) */
+/* results tables and the per-airfoil charts (assets/fp-validation.js) */
 .sub-h{font-size:1.2rem;margin:48px 0 14px}
 .tbl-wrap{margin:0 0 12px}
 .tbl small{display:block;font-size:.8rem;color:var(--fg-3)}
 .tbl tr > :last-child{padding-right:0}
 .tbl.folds .num{text-align:left}
 .tbl td.wrap-ok{white-space:normal}
+.tbl-note + .tbl-note{margin-top:14px}
 .tbl-note{margin:0;max-width:46em;font-size:.92rem;color:var(--fg-2)}
 .stats.headline{grid-template-columns:minmax(0,1.9fr) repeat(3,minmax(0,1fr));align-items:baseline}
 .stats.headline div:first-child b{font-size:clamp(4rem,9vw,7.5rem)}
-#fp-errors .chart svg,#fp-cases .chart svg,#fp-drag .chart svg{outline-offset:4px;touch-action:pan-y}
-#fp-errors .tip,#fp-cases .tip,#fp-drag .tip{width:max-content;font-variant-numeric:tabular-nums}
+#fp-errors .chart svg,#fp-cases .chart svg,#fp-drag .chart svg,#fp-aoa .chart svg{outline-offset:4px;touch-action:pan-y}
+#fp-errors .tip,#fp-cases .tip,#fp-drag .tip,#fp-aoa .tip{width:max-content;font-variant-numeric:tabular-nums}
 #fp-cases .tip svg{width:190px;height:58px;margin:0 auto 6px}
 .fpd{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px clamp(24px,3vw,48px);align-items:center}
+.fpa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px clamp(24px,3vw,48px)}
+@media (max-width:700px){.fpa{grid-template-columns:minmax(0,1fr)}}
 .fpd-ui{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-bottom:16px;font-family:var(--f-mono);font-size:.76rem;color:var(--fg-2)}
 .fpd-ui button{font:inherit;color:var(--fg-2);background:transparent;border:1px solid var(--line-2);padding:10px 14px;cursor:pointer}
 .fpd-ui button + button{border-left:0}
@@ -183,7 +186,7 @@
         <div class="stats">
           <div><b>97.92</b><span>Official test score, 800 training airfoils</span></div>
           <div><b>96.00</b><span>Official test score, 200 training airfoils</span></div>
-          <div><b>16</b><span>numbers per airfoil (z)</span></div>
+          <div><b>88.33</b><span>Official test score, unseen angles of attack</span></div>
           <div><b>181k</b><span>mesh points per case</span></div>
         </div>
       </div>
@@ -312,7 +315,7 @@
             <tr><td>Mean drag coefficient error</td><td class="num">0.00019</td><td class="num best">0.00013</td></tr>
           </tbody>
         </table></div>
-        <p class="tbl-note">The better result in each row is highlighted. Full and scarce are FluidsBench's names for the two training splits. The flow network is the same design in both. Less data did not make the drag better: the scarce model has a newer drag correction, which the full model has not been tested with yet.</p>
+        <p class="tbl-note">The better result in each row is highlighted. Full and scarce are FluidsBench's names for the two training splits. The flow network is the same design in both. Less data did not make the drag better: the scarce model has a newer drag correction, which the submitted full model does not use.</p>
 
         <figure class="fig" id="fp-drag-fix">
           <h3 class="sub-h">What the improved drag correction does</h3>
@@ -330,8 +333,71 @@
       </div>
     </section>
 
+    <section class="p-sec" id="aoa">
+      <header><span class="eyebrow">06</span><h2>Angles it never saw</h2></header>
+      <div>
+        <p class="lead">Trained on 804 airfoils between −2.5° and 12.5°, the model scores 88.33 on 196 airfoils outside that range, down to −4.9° and up to 14.9°.</p>
+        <p class="tbl-note"><a href="https://github.com/FluidsBench/fluidsbench-submission/pull/405">Submitted</a> to FluidsBench, aoa_extrapolation split, on 28 December 2026. Scored once by FluidsBench's evaluator on 28 December 2026. These are not the 200 test airfoils of the other two models, so the scores are not directly comparable.</p>
+
+        <figure class="fig" id="fp-aoa">
+          <div class="fpa">
+            <div>
+              <div class="legend"><span><i style="background:var(--data)"></i>Training</span><span><i class="k"></i>Test</span></div>
+              <div class="chart"><svg role="img" aria-label="Number of airfoils per degree of angle of attack. The 804 training airfoils lie between −2.5° and 12.5°, and the 196 test airfoils lie in two groups outside that range."></svg></div>
+            </div>
+            <div>
+              <div class="legend"><span>Test airfoils, lowest error first</span></div>
+              <div class="chart"><svg tabindex="0" role="img" aria-label="Surface pressure error of the 196 test airfoils, sorted, on a log axis. The median is 0.95%. Two airfoils are far above the rest, near 100% and 160%."></svg><div class="tip" role="status"></div></div>
+            </div>
+          </div>
+          <figcaption>Angle of attack in 1° bins, and the official surface pressure error of each test airfoil. The dashed line marks the median.</figcaption>
+        </figure>
+
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>Official test results</th><th class="num">Score</th></tr></thead>
+          <tbody>
+            <tr><td>Overall</td><td class="num">88.33</td></tr>
+            <tr><td>Fields</td><td class="num">81.52</td></tr>
+            <tr><td>Forces</td><td class="num">90.64</td></tr>
+            <tr><td>Velocity profiles (diagnostic)</td><td class="num">99.63</td></tr>
+          </tbody>
+        </table></div>
+
+        <h3 class="sub-h">Errors over the 196 test airfoils</h3>
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>Quantity</th><th class="num">Mean</th><th class="num">Median</th><th class="num">Mean without the two separated airfoils</th></tr></thead>
+          <tbody>
+            <tr><td>Velocity error</td><td class="num">1.56%</td><td class="num">0.66%</td><td class="num">0.94%</td></tr>
+            <tr><td>Pressure error</td><td class="num">4.67%</td><td class="num">1.12%</td><td class="num">1.37%</td></tr>
+            <tr><td>Surface pressure error</td><td class="num">2.54%</td><td class="num">0.95%</td><td class="num">1.24%</td></tr>
+            <tr><td>Wall shear error</td><td class="num">3.26%</td><td class="num">1.41%</td><td class="num">2.07%</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tbl-note">Lift coefficient R² is 0.9998 and drag coefficient R² is 0.844.</p>
+        <p class="tbl-note">Two airfoils account for most of the difference between the means and the medians. Their flow separates and the model predicts attached flow. They cost 4.9 of the 11.7 points lost, and the best 14 other published entries lose 4.2 to 5.1 points on the same two (submission files of 28 December 2026).</p>
+
+        <h3 class="sub-h">How much do unseen angles cost?</h3>
+        <p class="tbl-note">Before the final training, two short runs were compared using training airfoils only. Both trained on 533 airfoils.</p>
+        <div class="tbl-wrap" style="margin-top:20px"><table class="tbl">
+          <thead><tr><th>Validation, training airfoils only</th><th class="num">Trained at 0° to 10°, scored outside</th><th class="num">Trained and scored at all angles</th></tr></thead>
+          <tbody>
+            <tr><td>Airfoils scored</td><td class="num">271</td><td class="num">100</td></tr>
+            <tr><td>Overall score</td><td class="num">94.88</td><td class="num">97.25</td></tr>
+            <tr><td>Velocity error</td><td class="num">1.03%</td><td class="num">0.52%</td></tr>
+            <tr><td>Wall shear error</td><td class="num">2.46%</td><td class="num">1.33%</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tbl-note">Validation scores from short runs, one of each, not official test scores. The two columns are scored on different airfoils.</p>
+        <p class="tbl-note">Errors grow with distance from the training range. Adding every training airfoil upside down, with the same number of training steps, lowered the errors below 0° but raised them above 10°. The score went from 94.88 to 94.69, so the final model does not use it.</p>
+
+        <h3 class="sub-h">The model</h3>
+        <p class="tbl-note">The network and training length are those of the full model, and the drag correction is the scarce model's. It was trained from scratch on this split's 804 airfoils, in 1.96 h on one Tesla T4. Prediction takes 1.81 s per case on a laptop (NVIDIA T500).</p>
+        <p class="tbl-note">The design was chosen on validation folds of the full and scarce training airfoils. 155 and 38 of those are test airfoils here, so the design is not independent of this test set. This model was not trained on any of them.</p>
+      </div>
+    </section>
+
     <section class="p-sec">
-      <header><span class="eyebrow">06</span><h2>The shape latent</h2></header>
+      <header><span class="eyebrow">07</span><h2>The shape latent</h2></header>
       <div>
         <figure class="fig" id="fp-latent" data-scripts="../assets/data/foilprint-latent.js ../assets/fp-latent.js" style="margin-top:0">
           <div class="legend"><span>Maximum camber 0%<i class="ramp"></i>7%</span></div>
@@ -350,7 +416,7 @@
     </section>
 
     <section class="p-sec">
-      <header><span class="eyebrow">07</span><h2>Explore the model</h2></header>
+      <header><span class="eyebrow">08</span><h2>Explore the model</h2></header>
       <div>
         <figure class="fig" id="fp-explorer" data-scripts="../assets/data/foilprint-explorer.js ../assets/fp-explorer.js" style="margin-top:0">
           <div class="legend"><span><i style="background:#e2501f"></i>Model</span><span><i style="background:#8a8f97"></i>Panel method</span></div>
@@ -367,14 +433,14 @@
     </section>
 
     <section class="p-sec" id="updates">
-      <header><span class="eyebrow">08</span><h2>Updates</h2></header>
+      <header><span class="eyebrow">09</span><h2>Updates</h2></header>
       <div data-updates="foilprint"><p><a href="../updates/index.html?project=foilprint">All updates</a></p></div>
     </section>
 
     <section class="p-sec">
-      <header><span class="eyebrow">09</span><h2>Next</h2></header>
+      <header><span class="eyebrow">10</span><h2>Next</h2></header>
       <ul class="plain-list">
-        <li>The angle of attack extrapolation split</li>
+        <li>v2</li>
       </ul>
     </section>
 

@@ -69,6 +69,28 @@ def grid(ax, axis="y"):
 
 # ---------------------------------------------------------------- foilprint
 
+# results/pinnit-aoa-data.json: airfoils per 1 degree bin, and errors sorted without names, so no test case can be identified.
+def foilprint_aoa():
+    d = json.loads((WORK / "pinnit-aoa-data.json").read_text())
+    bins, err = d["angle_histogram"], np.sort(d["errors"]["surface_pressure"])
+    start, train, test = (np.array(bins[k]) for k in ("bin_start", "training", "test"))
+    fig, (left, right) = plt.subplots(1, 2, figsize=SIZE)
+    left.bar(start, train, width=0.88, align="edge", color=BLUE)
+    left.bar(start, test, width=0.88, align="edge", bottom=train, color=ORANGE)
+    left.set(xlim=(-5.3, 15.2), ylim=(0, 70), title="Airfoils", xlabel="Angle of attack")
+    left.set_xticks([-5, 0, 5, 10, 15], ["−5°", "0°", "5°", "10°", "15°"])
+    grid(left)
+    keys(fig, [(0.07, BLUE, "Training"), (0.19, ORANGE, "Test")])
+    right.scatter(np.arange(1, len(err) + 1), err, s=13, color=ORANGE, lw=0, clip_on=False)
+    right.axhline(np.median(err), color=FG, lw=1.2, ls=(0, (5, 4)))
+    right.text(4, np.median(err) * 1.13, f"Median {np.median(err):.2f}%", fontsize=9.5)
+    right.set(yscale="log", ylim=(0.1, 300), xlim=(0, len(err) + 1), title="Surface pressure error", xlabel="Test airfoils, lowest error first")
+    right.set_yticks([0.1, 1, 10, 100], ["0.1%", "1%", "10%", "100%"]); right.set_xticks([1, 50, 100, 150, 196])
+    grid(right)
+    fig.subplots_adjust(left=0.065, right=0.975, top=0.81, bottom=0.14, wspace=0.2)
+    save(fig, "foilprint-aoa")
+
+
 # results/pinnit-test-errors.json: each list is sorted on its own, so no test case can be identified.
 def foilprint_scarce():
     err = json.loads((WORK / "pinnit-test-errors.json").read_text())
@@ -591,7 +613,7 @@ def neurolume_first():
 
 
 FIGURES = {f.__name__: f for f in (
-    foilprint_scarce, foilprint_full, foilprint_normals, foilprint_drag, rl_confirmed_taps, rl_actuator_taps, rl_vortex,
+    foilprint_aoa, foilprint_scarce, foilprint_full, foilprint_normals, foilprint_drag, rl_confirmed_taps, rl_actuator_taps, rl_vortex,
     neurolume_attention, neurolume_first, tlpinns_four, tlpinns_five, sporeling_learning, sporeling_practice, sporeling_lineage,
     foilprint_shape, foilprint_no_slip, foilprint_physics_loss, foilprint_nearest_wall, foilprint_stall, rl_vortex_taps, rl_autoencoder,
     rl_controller, tlpinns_first, sporeling_body_brain, sporeling_hidden_target, sporeling_ingredients, sporeling_thrift)}
