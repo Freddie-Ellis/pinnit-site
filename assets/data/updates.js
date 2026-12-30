@@ -10,6 +10,30 @@
      text     paragraphs, as HTML */
 window.PINNIT_UPDATES = [
   {
+    id: "foilprint-scarce-v2", date: "2026-12-30", project: "foilprint",
+    title: "The smoother prior helps with less data too: 96.48",
+    image: "foilprint-scarce-v2.webp",
+    alt: "Sorted errors of the 200 test airfoils for versions 1 and 2 of the scarce model. Left, surface pressure: the median falls from 0.81% to 0.57%. Right, wall shear: the median falls from 1.12% to 1.05%.",
+    caption: "Official errors on the 200 test airfoils, each curve sorted on its own. Left: surface pressure. Right: wall shear.",
+    text: [
+      "The smoother physics prior from version 2 of the full model now goes into the scarce model, which trains on 200 airfoils instead of 800. It scores 96.48 on the official FluidsBench test, against 96.00 before.",
+      "The gain is in the flow field: the median surface pressure error falls from 0.81% to 0.57%. Drag and lift are almost unchanged.",
+      "The prior was the only change. In cross-validation on the training airfoils it improved four of the five folds. The fifth holds a separated airfoil that neither version predicts."
+    ]
+  },
+  {
+    id: "foilprint-v2", date: "2026-12-29", project: "foilprint",
+    title: "A smoother prior takes foilprint to 98.55",
+    image: "foilprint-v2.webp",
+    alt: "Left, pressure along the upper surface near the leading edge: the old prior is jagged, while the new prior and the CFD are smooth. Right, sorted surface pressure errors of the 200 test airfoils, lower for version 2 than for version 1.",
+    caption: "Left: wall C<sub>p</sub> near the leading edge of one validation airfoil at 4.3°. Right: official surface pressure error, each curve sorted on its own.",
+    text: [
+      "The panel method behind foilprint gave a jagged pressure along the wall, because it was read very close to the panels' edges. The network had to spend effort cancelling that. Interpolating between panels removes it.",
+      "With that and a drag correction that models the log of drag, the full model scores 98.55 on the official FluidsBench test, against 97.92 before. The median surface pressure error falls from 0.50% to 0.27%.",
+      "The network is the same size. Both changes were chosen by cross-validation on the training airfoils, where all five folds improved."
+    ]
+  },
+  {
     id: "foilprint-aoa", date: "2026-12-28", project: "foilprint",
     title: "At angles it never saw, foilprint scores 88.33",
     image: "foilprint-aoa.webp",
@@ -50,7 +74,7 @@ window.PINNIT_UPDATES = [
     alt: "Sorted errors of the 200 test airfoils for velocity, surface pressure and wall shear. The model trained on 200 airfoils has higher errors than the one trained on 800 throughout.",
     caption: "Official test errors, each curve sorted on its own.",
     text: [
-      "Trained on 200 airfoils instead of 800, foilprint scores 96.00 on the official FluidsBench test, against 97.92 with all the data. The loss is in the flow field: the mean wall shear error rises from 0.92% to 2.11%, and surface pressure from 0.64% to 1.12%.",
+      "Trained on 200 airfoils instead of 800, foilprint scores 96.00 on the official FluidsBench test, against 97.92 with all the data. The loss is in the flow field: the mean wall shear error rises from 0.92% to 2.11%, and surface pressure from 0.64% to 1.11%.",
       "The smaller model also uses a revised drag correction, which takes the suction peak as an input. The full model has not been tested with it, so the two drag scores are not a comparison of data alone."
     ]
   },

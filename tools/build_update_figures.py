@@ -69,6 +69,47 @@ def grid(ax, axis="y"):
 
 # ---------------------------------------------------------------- foilprint
 
+# results/pinnit-scarce-v2-data.json: official errors, each list sorted on its own, so no test case can be identified.
+def foilprint_scarce_v2():
+    err = json.loads((WORK / "pinnit-scarce-v2-data.json").read_text(encoding="utf-8"))["test_errors"]
+    fig, axes = plt.subplots(1, 2, figsize=SIZE, sharey=True)
+    for ax, (key, title) in zip(axes, [("surface_pressure", "Surface pressure error"), ("wall_shear", "Wall shear error")]):
+        for version, colour, name, up in (("scarce-v1", ORANGE, "Version 1", True), ("scarce-v2", BLUE, "Version 2", False)):
+            e = np.sort(err[version][key]); m = np.median(e)
+            ax.plot(np.arange(1, 201), e, color=colour)
+            ax.axhline(m, color=colour, lw=1, ls=(0, (5, 4)))
+            ax.text(4 if up else 198, m * (1.1 if up else 0.9), f"{name}, median {m:.2f}%", fontsize=9.5, ha="left" if up else "right", va="bottom" if up else "top")
+        ax.set(yscale="log", ylim=(0.1, 40), xlim=(0, 201), title=title, xlabel="Test airfoils, lowest error first")
+        ax.set_yticks([0.1, 1, 10], ["0.1%", "1%", "10%"]); ax.set_xticks([1, 50, 100, 150, 200])
+        ax.tick_params(labelleft=True); grid(ax)
+    fig.subplots_adjust(left=0.075, right=0.975, top=0.9, bottom=0.14, wspace=0.2)
+    save(fig, "foilprint-scarce-v2")
+
+
+# results/pinnit-v2-data.json: wall pressure of one fold 0 validation airfoil, and official errors sorted without names.
+def foilprint_v2():
+    d = json.loads((WORK / "pinnit-v2-data.json").read_text(encoding="utf-8"))
+    w, err = d["wall_pressure"], d["test_errors"]
+    s = np.array(w["s"]); near = (s >= 1) & (s <= 8)
+    fig, (left, right) = plt.subplots(1, 2, figsize=SIZE)
+    for key, colour in (("prior_v1", ORANGE), ("prior_v2", BLUE), ("cfd", FG)):
+        left.plot(s[near], np.array(w[key])[near], color=colour, lw=1.6)
+    left.set(xlim=(1, 8), ylim=(-0.6, -1.6), title="Wall $C_p$, upper surface", xlabel="Surface length from the leading edge")
+    left.set_xticks([2, 4, 6, 8], ["2%", "4%", "6%", "8%"]); left.set_yticks([-0.6, -0.8, -1, -1.2, -1.4, -1.6], ["−0.6", "−0.8", "−1.0", "−1.2", "−1.4", "−1.6"])
+    grid(left)
+    keys(fig, [(0.08, FG, "CFD"), (0.155, ORANGE, "Prior, version 1"), (0.315, BLUE, "Prior, version 2")])
+    for key, colour, name, up in (("full-v1", ORANGE, "Version 1", True), ("full-v2", BLUE, "Version 2", False)):
+        e = np.sort(err[key]["surface_pressure"]); m = np.median(e)
+        right.plot(np.arange(1, 201), e, color=colour)
+        right.axhline(m, color=colour, lw=1, ls=(0, (5, 4)))
+        right.text(4 if up else 198, m * (1.1 if up else 0.9), f"{name}, median {m:.2f}%", fontsize=9.5, ha="left" if up else "right", va="bottom" if up else "top")
+    right.set(yscale="log", ylim=(0.05, 10), xlim=(0, 201), title="Surface pressure error", xlabel="Test airfoils, lowest error first")
+    right.set_yticks([0.1, 1, 10], ["0.1%", "1%", "10%"]); right.set_xticks([1, 50, 100, 150, 200])
+    grid(right)
+    fig.subplots_adjust(left=0.075, right=0.975, top=0.81, bottom=0.14, wspace=0.2)
+    save(fig, "foilprint-v2")
+
+
 # results/pinnit-aoa-data.json: airfoils per 1 degree bin, and errors sorted without names, so no test case can be identified.
 def foilprint_aoa():
     d = json.loads((WORK / "pinnit-aoa-data.json").read_text())
@@ -613,7 +654,7 @@ def neurolume_first():
 
 
 FIGURES = {f.__name__: f for f in (
-    foilprint_aoa, foilprint_scarce, foilprint_full, foilprint_normals, foilprint_drag, rl_confirmed_taps, rl_actuator_taps, rl_vortex,
+    foilprint_scarce_v2, foilprint_v2, foilprint_aoa, foilprint_scarce, foilprint_full, foilprint_normals, foilprint_drag, rl_confirmed_taps, rl_actuator_taps, rl_vortex,
     neurolume_attention, neurolume_first, tlpinns_four, tlpinns_five, sporeling_learning, sporeling_practice, sporeling_lineage,
     foilprint_shape, foilprint_no_slip, foilprint_physics_loss, foilprint_nearest_wall, foilprint_stall, rl_vortex_taps, rl_autoencoder,
     rl_controller, tlpinns_first, sporeling_body_brain, sporeling_hidden_target, sporeling_ingredients, sporeling_thrift)}

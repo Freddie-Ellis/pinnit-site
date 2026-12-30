@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>foilprint, full data · pinnit lab</title>
+<meta name="description" content="foilprint trained on the full AirfRANS split: 98.55 on the 200 official FluidsBench test airfoils, what changed in version 2, validation and training cost.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/lab.css">
+<link rel="stylesheet" href="../assets/foilprint.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+
+<header class="site-nav over-hero">
+  <a class="brand" href="../index.html" aria-label="pinnit"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="16" r="6" fill="var(--accent)"/><circle cx="18.5" cy="32" r="5" fill="currentColor"/><circle cx="28.5" cy="16" r="4.1" fill="currentColor"/><circle cx="37.5" cy="32" r="3.3" fill="currentColor"/><circle cx="45" cy="16" r="2.5" fill="currentColor"/></svg><span class="wm" aria-hidden="true">p<span class="tt">ı</span>nn<span class="tt">ı</span>t</span></a>
+  <nav aria-label="Main">
+    <a href="../index.html#projects" aria-current="page">Projects</a>
+    <a href="../updates/index.html">Updates</a>
+    <a href="../tutorials/index.html" class="optional">Tutorials</a>
+    <a href="../index.html#about">About</a>
+  </nav>
+</header>
+
+<main>
+  <section class="m-hero dark">
+    <div class="wrap">
+      <div class="top">
+        <div>
+          <span class="eyebrow"><a href="foilprint.html">← foilprint</a></span>
+          <h1>Full data</h1>
+          <p class="sub">The model trained on all 800 airfoils of the full split. Version 2 smooths the physics prior and improves the drag correction, without making the network any bigger.</p>
+        </div>
+        <svg viewBox="0 0 400 200" role="img" aria-label="800 training airfoils, one dot each"><defs><pattern id="hero-dots-full" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="3.2" fill="var(--data)"/></pattern></defs><rect width="400" height="200" fill="url(#hero-dots-full)"/></svg>
+      </div>
+      <div class="stats"><div><b>98.55</b><span>Official test score, version 2</span></div><div><b>97.92</b><span>Official test score, version 1</span></div><div><b>1.08M</b><span>Parameters</span></div><div><b>1.99 h</b><span>Final training, Tesla T4</span></div></div>
+    </div>
+  </section>
+
+  <nav class="m-tabs-bar" aria-label="foilprint models">
+    <div class="wrap m-tabs">
+      <a href="foilprint.html">The method</a>
+      <a href="foilprint-full.html" aria-current="page">Full data</a>
+      <a href="foilprint-scarce.html">Scarce data</a>
+      <a href="foilprint-aoa.html">Unseen angles</a>
+    </div>
+  </nav>
+
+  <div class="wrap m-body">
+    <section class="p-sec" id="results">
+      <header><span class="eyebrow">01</span><h2>Results</h2></header>
+      <div>
+        <p class="lead">Version 1 was <a href="https://github.com/FluidsBench/fluidsbench-submission/pull/390">submitted</a> to FluidsBench on 23 December 2026. Version 2 is not submitted yet. FluidsBench's evaluator was run once on each final model, on 23 and 29 December 2026, with the same 200 test airfoils.</p>
+        <div class="tbl-wrap" style="margin-top:28px"><table class="tbl duel">
+          <thead><tr><th>Official test results</th><th class="num">Version 1</th><th class="num">Version 2</th></tr></thead>
+          <tbody>
+            <tr><td>Overall score</td><td class="num">97.92</td><td class="num best">98.55</td></tr>
+            <tr><td>Fields</td><td class="num">96.33</td><td class="num best">97.28</td></tr>
+            <tr><td>Forces</td><td class="num">99.08</td><td class="num best">99.69</td></tr>
+            <tr><td>Velocity profiles (diagnostic)</td><td class="num">99.93</td><td class="num best">99.94</td></tr>
+            <tr><td>Velocity error</td><td class="num">0.28%</td><td class="num best">0.26%</td></tr>
+            <tr><td>Pressure error</td><td class="num">0.57%</td><td class="num best">0.51%</td></tr>
+            <tr><td>Surface pressure error</td><td class="num">0.64%</td><td class="num best">0.39%</td></tr>
+            <tr><td>Wall shear error</td><td class="num">0.92%</td><td class="num best">0.63%</td></tr>
+            <tr><td>Lift coefficient R²</td><td class="num">0.9999</td><td class="num">0.9999</td></tr>
+            <tr><td>Drag coefficient R²</td><td class="num">0.985</td><td class="num best">0.995</td></tr>
+            <tr><td>Final training, one Tesla T4</td><td class="num">1.90 h</td><td class="num">1.99 h</td></tr>
+            <tr><td>Prediction, laptop (NVIDIA T500)</td><td class="num wrap-ok">1.90 s per case</td><td class="num wrap-ok">2.30 s per case</td></tr>
+            <tr><td>Parameters</td><td class="num wrap-ok">1.08 million</td><td class="num wrap-ok">1.08 million</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tbl-note">Both final models were trained on all 800 official training cases, with settings chosen by 5-fold cross-validation. The cross-validation ran separately on Iridis CPUs and is not included in the training times.</p>
+
+        <figure class="fig" id="fp-errors">
+          <h3 class="sub-h">Test error by airfoil</h3>
+          <div class="chart"><svg tabindex="0" role="img" aria-label="Distribution of pressure error over the 200 official test airfoils, on a log axis, for the two versions of the final model. Version 1: median 0.49%, largest 5.90%. Version 2: median 0.40%, largest 5.16%."></svg><div class="tip" role="status"></div></div>
+          <figcaption>Pressure error of the two final models on the 200 official test airfoils, one dot each. The dashed lines mark the medians. Three airfoils are above 2% for version 1 and two for version 2. The means are 0.57% and 0.51%.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="p-sec" id="changes">
+      <header><span class="eyebrow">02</span><h2>What changed in version 2</h2></header>
+      <div>
+        <p class="tbl-note">The model corrects a panel method, so it inherits the panel method's flaws. Read very close to the wall, the panel solution jumps from point to point, mostly near the leading edge. Those jumps averaged 0.81% of the wall pressure, against 0.03% in the CFD. The network cancelled only part of them. Interpolating between panels brings the prior down to 0.03% too, without making the network any bigger.</p>
+        <figure class="fig" id="fp-prior">
+          <div class="legend"><span><i style="background:var(--fg)"></i>CFD</span><span><i class="k"></i>Prior, version 1</span><span><i style="background:var(--data)"></i>Prior, version 2</span></div>
+          <div class="chart"><svg tabindex="0" role="img" aria-label="Wall pressure coefficient along the upper surface near the leading edge of one validation airfoil at 4.3°. The version 1 prior is jagged. The version 2 prior and the CFD are smooth, with a gap between them."></svg><div class="tip" role="status"></div></div>
+          <figcaption>Wall pressure near the leading edge of one validation airfoil at 4.3°. The remaining gap to the CFD is what the network learns to correct.</figcaption>
+        </figure>
+        <p class="tbl-note">The second change is the drag correction, which now models the log of drag. On the fold tested step by step, each change added about half of the gain.</p>
+      </div>
+    </section>
+
+    <section class="p-sec" id="cost">
+      <header><span class="eyebrow">03</span><h2>What the score costs to train</h2></header>
+      <div>
+        <p class="tbl-note">Version 2 took 1.99 hours of final training on one Tesla T4 and is a single model with 1.08 million parameters. It scores 0.27 points below Simullus, which combines 12 networks with 36.3 million parameters and reports 6.87 hours. The highest score here, from NVIDIA's ensemble, took 2,250 GPU hours. Stochos DIM-GP does better on both counts: 98.93 after 0.21 hours.</p>
+        <figure class="fig" id="fp-cost">
+          <div class="chart"><svg tabindex="0" role="img" aria-label="Official FluidsBench score against GPU hours of final training, both on log axes, for foilprint version 2 and 33 published entries. The table below holds the same numbers."></svg><div class="tip" role="status"></div></div>
+          <figcaption>Official FluidsBench scores, full split, 200 test airfoils: every published entry as of 28 December 2026, newest version only. Hours are for final training only, as each entry reports them, on different GPUs and not adjusted for speed. Airbus MARIO does not mark which hours are final, so all of its training is counted. The score axis is logarithmic in the points lost from 100. foilprint v2 is scored but not submitted.</figcaption>
+          <details class="more-data"><summary>Show the numbers</summary>
+            <div class="tbl-wrap"><table class="tbl cost">
+              <thead><tr><th>Model</th><th class="num">Official score</th><th class="num">Final training</th><th class="num">GPU</th><th class="num">Parameters</th></tr></thead>
+              <tbody>
+              <tr><td>NVIDIA ensemble</td><td class="num">99.24</td><td class="num">2,250 h</td><td class="num wrap-ok">GB200 and GB300</td><td class="num">1.15 billion</td></tr>
+              <tr><td>Montréal blend</td><td class="num">99.15</td><td class="num">49.9 h</td><td class="num wrap-ok">A100</td><td class="num">37.8 million</td></tr>
+              <tr><td>NVIDIA GLOBE hybrid</td><td class="num">99.10</td><td class="num">1,360 h</td><td class="num wrap-ok">GB200 and GB300</td><td class="num">5.50 million</td></tr>
+              <tr><td>NVIDIA ISLA hybrid</td><td class="num">99.00</td><td class="num">890 h</td><td class="num wrap-ok">GB300</td><td class="num">1.15 billion</td></tr>
+              <tr><td>Stochos DIM-GP</td><td class="num">98.93</td><td class="num">0.21 h</td><td class="num wrap-ok">RTX 4090</td><td class="num">2.02 million</td></tr>
+              <tr><td>NVIDIA GLOBE</td><td class="num">98.87</td><td class="num">1,260 h</td><td class="num wrap-ok">GB200 and GB300</td><td class="num">5.28 million</td></tr>
+              <tr><td>Simullus</td><td class="num">98.82</td><td class="num">6.87 h</td><td class="num wrap-ok">RTX 5070 Ti</td><td class="num">36.3 million</td></tr>
+              <tr class="kept"><td><strong>foilprint v2</strong></td><td class="num">98.55</td><td class="num">1.99 h</td><td class="num wrap-ok">Tesla T4</td><td class="num">1.08 million</td></tr>
+              <tr><td>ENSEEIHT</td><td class="num">98.49</td><td class="num">3.50 h</td><td class="num wrap-ok">Tesla T4</td><td class="num">0.90 million</td></tr>
+              <tr><td>Singapore (NUS)</td><td class="num">98.28</td><td class="num">10.8 h</td><td class="num wrap-ok">A40</td><td class="num">4.69 million</td></tr>
+              <tr><td>Michigan</td><td class="num">98.11</td><td class="num">3.42 h</td><td class="num wrap-ok">RTX 4090</td><td class="num">2.81 million</td></tr>
+              <tr><td>NVIDIA ISLA</td><td class="num">98.00</td><td class="num">870 h</td><td class="num wrap-ok">GB300</td><td class="num">1.15 billion</td></tr>
+              <tr><td>Reading</td><td class="num">97.76</td><td class="num">5.01 h</td><td class="num wrap-ok">A100, 1/7 slice</td><td class="num">3.74 million</td></tr>
+              <tr><td>Michigan, attention</td><td class="num">97.63</td><td class="num">3.95 h</td><td class="num wrap-ok">RTX 4090</td><td class="num">5.23 million</td></tr>
+              <tr><td>ITRI Taiwan</td><td class="num">97.59</td><td class="num">22.0 h</td><td class="num wrap-ok">L40S</td><td class="num">8.10 million</td></tr>
+              <tr><td>Michigan, single</td><td class="num">97.49</td><td class="num">1.13 h</td><td class="num wrap-ok">RTX 4090</td><td class="num">0.94 million</td></tr>
+              <tr><td>Stochos Point Transformer</td><td class="num">97.45</td><td class="num">9.85 h</td><td class="num wrap-ok">RTX 4090</td><td class="num">17.7 million</td></tr>
+              <tr><td>NVIDIA Transolver hybrid</td><td class="num">97.38</td><td class="num">180 h</td><td class="num wrap-ok">GB200 and GB300</td><td class="num">26.9 million</td></tr>
+              <tr><td>NVIDIA GeoTransolver hybrid</td><td class="num">97.35</td><td class="num">720 h</td><td class="num wrap-ok">GB200 and GB300</td><td class="num">236 million</td></tr>
+              <tr><td>Michigan, attention, single</td><td class="num">96.91</td><td class="num">1.30 h</td><td class="num wrap-ok">RTX 4090</td><td class="num">1.74 million</td></tr>
+              <tr><td>Airbus MARIO</td><td class="num">96.08</td><td class="num">68.7 h</td><td class="num wrap-ok">A100, V100 and H200 slice</td><td class="num">8.51 million</td></tr>
+              <tr><td>NVIDIA GeoTransolver</td><td class="num">95.57</td><td class="num">710 h</td><td class="num wrap-ok">GB300</td><td class="num">236 million</td></tr>
+              <tr><td>NVIDIA Transolver</td><td class="num">94.96</td><td class="num">180 h</td><td class="num wrap-ok">GB200</td><td class="num">26.9 million</td></tr>
+              <tr><td>Hubbard Transolver</td><td class="num">93.21</td><td class="num">27.9 h</td><td class="num wrap-ok">RTX A6000</td><td class="num">30.0 million</td></tr>
+              <tr><td>PINNeAPPle chord weight</td><td class="num">75.44</td><td class="num">0.08 h</td><td class="num wrap-ok">Apple M series</td><td class="num">2.76 million</td></tr>
+              <tr><td>PINNeAPPle leading edge</td><td class="num">72.50</td><td class="num">0.10 h</td><td class="num wrap-ok">Apple M series</td><td class="num">2.76 million</td></tr>
+              <tr><td>PINNeAPPle frozen readout</td><td class="num">70.07</td><td class="num">0.04 h</td><td class="num wrap-ok">Apple M series</td><td class="num">2.76 million</td></tr>
+              <tr><td>PINNeAPPle frozen</td><td class="num">65.26</td><td class="num">0.55 h</td><td class="num wrap-ok">Apple M series</td><td class="num">2.76 million</td></tr>
+              <tr><td>PINNeAPPle wall aware</td><td class="num">63.20</td><td class="num">0.33 h</td><td class="num wrap-ok">Apple M series</td><td class="num">2.94 million</td></tr>
+              <tr><td>PINNeAPPle wall prior</td><td class="num">62.14</td><td class="num">0.61 h</td><td class="num wrap-ok">Apple M series</td><td class="num">2.76 million</td></tr>
+              <tr><td>Huazhong</td><td class="num">55.44</td><td class="num">0.0071 h</td><td class="num wrap-ok">Apple M5</td><td class="num">0.02 million</td></tr>
+              <tr><td>PINNeAPPle wide</td><td class="num">29.44</td><td class="num">0.37 h</td><td class="num wrap-ok">Apple M series</td><td class="num">1.32 million</td></tr>
+              <tr><td>PINNeAPPle physics</td><td class="num">28.55</td><td class="num">0.15 h</td><td class="num wrap-ok">Apple M series</td><td class="num">0.20 million</td></tr>
+              <tr><td>PINNeAPPle</td><td class="num">28.49</td><td class="num">0.18 h</td><td class="num wrap-ok">Apple M series</td><td class="num">0.20 million</td></tr>
+              </tbody>
+            </table></div>
+          </details>
+        </figure>
+      </div>
+    </section>
+
+    <section class="p-sec" id="validation">
+      <header><span class="eyebrow">04</span><h2>Validation</h2></header>
+      <div>
+        <h3 class="sub-h">Validation score by fold</h3>
+        <div class="tbl-wrap"><table class="tbl folds">
+          <thead><tr><th>Validation</th><th class="num">Fold 0</th><th class="num">Fold 1</th><th class="num">Fold 2</th><th class="num">Fold 3</th><th class="num">Fold 4</th><th class="num">Mean</th></tr></thead>
+          <tbody>
+            <tr><td>Version 1</td><td class="num">97.4</td><td class="num">97.5</td><td class="num">97.8</td><td class="num">97.8</td><td class="num">87.1</td><td class="num">95.5</td></tr>
+            <tr><td>Version 2</td><td class="num">98.2</td><td class="num">98.1</td><td class="num">98.4</td><td class="num">98.5</td><td class="num">87.7</td><td class="num"><strong>96.2</strong></td></tr>
+          </tbody>
+        </table></div>
+        <p class="tbl-note">FluidsBench validation scores from 5-fold cross-validation on the 800 training cases, with the drag projection on.</p>
+        <p class="tbl-note">Every fold improved. Fold 4 is still low because of the same two thin airfoils, whose flow separates in the CFD. Version 2 still predicts attached flow for them, with pressure errors of 428% and 232%. This is the model's main known weakness, and version 2 does not fix it.</p>
+
+
+        <figure class="fig" id="fp-cases">
+          <h3 class="sub-h">Explore the validation airfoils</h3>
+          <div class="chart"><svg tabindex="0" role="img" aria-label="Pressure error against angle of attack for 800 validation airfoils, on a log scale. The median is 0.44%. Two thin airfoils at -4.4 degrees are at 428% and 232%."></svg><div class="tip" role="status"></div></div>
+          <figcaption>These are the cross-validation models of version 2, not the final model. Each airfoil was predicted by a model that did not train on it. 800 airfoils, all five folds. The median pressure error is 0.44%, but two airfoils are at 428% and 232%. Both are thin and at −4.4°. In the CFD the flow separates from the leading edge, which looks like thin-airfoil stall, and the model predicts attached flow.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="p-sec" id="drag">
+      <header><span class="eyebrow">05</span><h2>The drag correction</h2></header>
+      <div>
+      <p class="lead">A Gaussian process predicts each airfoil's drag, and the wall pressure is nudged to match. On the 800 validation airfoils of version 2, the correction cuts the median drag error from 0.00011 to 0.00002.</p>
+      <figure class="fig" id="fp-drag">
+        <div class="fpd">
+          <div>
+            <div class="fpd-ui">
+              <div role="group" aria-label="Drag shown"><button type="button" data-state="off" aria-pressed="true">Network only</button><button type="button" data-state="on" aria-pressed="false">Corrected</button></div>
+              <span class="fpd-r2" aria-live="polite"><span>Median error <b>0.00011</b></span></span>
+            </div>
+            <div class="chart"><svg tabindex="0" role="img" aria-label="Predicted against CFD drag coefficient for 800 validation airfoils. The correction lowers the median error from 0.00011 to 0.00002. Two airfoils that separate in the CFD are predicted far too low either way."></svg><div class="tip" role="status"></div></div>
+          </div>
+          <div>
+            <div class="tbl-wrap" style="margin-top:0"><table class="tbl">
+              <thead><tr><th>Drag R², validation, version 2</th><th class="num">Network only</th><th class="num">Corrected</th></tr></thead>
+              <tbody>
+                <tr><td>Fold 0</td><td class="num">0.970</td><td class="num">0.998</td></tr>
+                <tr><td>Fold 1</td><td class="num">0.982</td><td class="num">0.998</td></tr>
+                <tr><td>Fold 2</td><td class="num">0.984</td><td class="num">0.996</td></tr>
+                <tr><td>Fold 3</td><td class="num">0.994</td><td class="num">0.997</td></tr>
+                <tr><td>Fold 4</td><td class="num">0.660</td><td class="num">0.670</td></tr>
+                <tr><td>Mean</td><td class="num">0.918</td><td class="num">0.932</td></tr>
+              </tbody>
+            </table></div>
+            <p class="tbl-note">It now helps on every fold. In version 1 it lowered drag R² on three of the five. It still cannot fix the two separated airfoils in fold 4.</p>
+          </div>
+        </div>
+        <figcaption>Version 2's settings in 5-fold cross-validation, each airfoil predicted by a model that did not train on it. The final model itself trained on all 800, so it has no held out airfoils here.</figcaption>
+      </figure>
+      </div>
+    </section>
+
+    <a class="p-next" href="foilprint-scarce.html">
+      <div><small>Next model</small><strong>Scarce data</strong></div>
+      <span aria-hidden="true">→</span>
+    </a>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>pinnit lab · 2026</span>
+    <a href="../index.html#projects">All projects</a>
+    <a href="#">Back to top ↑</a>
+  </div>
+</footer>
+
+<script src="../assets/lab.js"></script>
+<script src="../assets/data/foilprint-validation.js"></script>
+<script src="../assets/data/foilprint-cost.js"></script>
+<script src="../assets/fp-validation.js"></script>
+</body>
+</html>

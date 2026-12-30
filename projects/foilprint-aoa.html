@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>foilprint, unseen angles · pinnit lab</title>
+<meta name="description" content="foilprint on the FluidsBench AirfRANS angle of attack extrapolation split: trained between -2.5 and 12.5 degrees, 88.33 on 196 test airfoils outside that range.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/lab.css">
+<link rel="stylesheet" href="../assets/foilprint.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+
+<header class="site-nav over-hero">
+  <a class="brand" href="../index.html" aria-label="pinnit"><svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="16" r="6" fill="var(--accent)"/><circle cx="18.5" cy="32" r="5" fill="currentColor"/><circle cx="28.5" cy="16" r="4.1" fill="currentColor"/><circle cx="37.5" cy="32" r="3.3" fill="currentColor"/><circle cx="45" cy="16" r="2.5" fill="currentColor"/></svg><span class="wm" aria-hidden="true">p<span class="tt">ı</span>nn<span class="tt">ı</span>t</span></a>
+  <nav aria-label="Main">
+    <a href="../index.html#projects" aria-current="page">Projects</a>
+    <a href="../updates/index.html">Updates</a>
+    <a href="../tutorials/index.html" class="optional">Tutorials</a>
+    <a href="../index.html#about">About</a>
+  </nav>
+</header>
+
+<main>
+  <section class="m-hero dark">
+    <div class="wrap">
+      <div class="top">
+        <div>
+          <span class="eyebrow"><a href="foilprint.html">← foilprint</a></span>
+          <h1>Unseen angles</h1>
+          <p class="sub">The same method trained between −2.5° and 12.5° angle of attack, and tested on airfoils outside that range.</p>
+        </div>
+        <svg viewBox="0 0 400 200" role="img" aria-label="Airfoils per degree of angle of attack: training airfoils in the middle of the range, test airfoils outside it"><g fill="var(--data)"><rect x="41" y="120.0" width="18" height="80.0"/><rect x="61" y="3.1" width="18" height="196.9"/><rect x="81" y="3.1" width="18" height="196.9"/><rect x="101" y="49.2" width="18" height="150.8"/><rect x="121" y="12.3" width="18" height="187.7"/><rect x="141" y="0.0" width="18" height="200.0"/><rect x="161" y="12.3" width="18" height="187.7"/><rect x="181" y="92.3" width="18" height="107.7"/><rect x="201" y="61.5" width="18" height="138.5"/><rect x="221" y="21.5" width="18" height="178.5"/><rect x="241" y="52.3" width="18" height="147.7"/><rect x="261" y="9.2" width="18" height="190.8"/><rect x="281" y="49.2" width="18" height="150.8"/><rect x="301" y="64.6" width="18" height="135.4"/><rect x="321" y="33.8" width="18" height="166.2"/><rect x="341" y="141.5" width="18" height="58.5"/></g><g fill="var(--accent)"><rect x="1" y="58.5" width="18" height="141.5"/><rect x="21" y="61.5" width="18" height="138.5"/><rect x="41" y="58.5" width="18" height="61.5"/><rect x="341" y="89.2" width="18" height="52.3"/><rect x="361" y="107.7" width="18" height="92.3"/><rect x="381" y="83.1" width="18" height="116.9"/></g></svg>
+      </div>
+      <div class="stats"><div><b>88.33</b><span>Official test score</span></div><div><b>804</b><span>Training airfoils</span></div><div><b>1.08M</b><span>Parameters</span></div><div><b>1.96 h</b><span>Final training, Tesla T4</span></div></div>
+    </div>
+  </section>
+
+  <nav class="m-tabs-bar" aria-label="foilprint models">
+    <div class="wrap m-tabs">
+      <a href="foilprint.html">The method</a>
+      <a href="foilprint-full.html">Full data</a>
+      <a href="foilprint-scarce.html">Scarce data</a>
+      <a href="foilprint-aoa.html" aria-current="page">Unseen angles</a>
+    </div>
+  </nav>
+
+  <div class="wrap m-body">
+    <section class="p-sec" id="results">
+      <header><span class="eyebrow">01</span><h2>Results</h2></header>
+      <div>
+        <p class="lead">Trained on 804 airfoils between −2.5° and 12.5°, the model scores 88.33 on 196 airfoils outside that range, down to −4.9° and up to 14.9°.</p>
+        <p class="tbl-note"><a href="https://github.com/FluidsBench/fluidsbench-submission/pull/405">Submitted</a> to FluidsBench, aoa_extrapolation split, on 28 December 2026. Scored once by FluidsBench's evaluator on 28 December 2026. These are not the 200 test airfoils of the full and scarce models, so the scores are not directly comparable.</p>
+
+        <figure class="fig" id="fp-aoa">
+          <div class="fpa">
+            <div>
+              <div class="legend"><span><i style="background:var(--data)"></i>Training</span><span><i class="k"></i>Test</span></div>
+              <div class="chart"><svg role="img" aria-label="Number of airfoils per degree of angle of attack. The 804 training airfoils lie between −2.5° and 12.5°, and the 196 test airfoils lie in two groups outside that range."></svg></div>
+            </div>
+            <div>
+              <div class="legend"><span>Test airfoils, lowest error first</span></div>
+              <div class="chart"><svg tabindex="0" role="img" aria-label="Surface pressure error of the 196 test airfoils, sorted, on a log axis. The median is 0.95%. Two airfoils are far above the rest, near 100% and 160%."></svg><div class="tip" role="status"></div></div>
+            </div>
+          </div>
+          <figcaption>Angle of attack in 1° bins, and the official surface pressure error of each test airfoil. The dashed line marks the median.</figcaption>
+        </figure>
+
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>Official test results</th><th class="num">Score</th></tr></thead>
+          <tbody>
+            <tr><td>Overall</td><td class="num">88.33</td></tr>
+            <tr><td>Fields</td><td class="num">81.52</td></tr>
+            <tr><td>Forces</td><td class="num">90.64</td></tr>
+            <tr><td>Velocity profiles (diagnostic)</td><td class="num">99.63</td></tr>
+          </tbody>
+        </table></div>
+
+        <h3 class="sub-h">Errors over the 196 test airfoils</h3>
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>Quantity</th><th class="num">Mean</th><th class="num">Median</th><th class="num">Mean without the two separated airfoils</th></tr></thead>
+          <tbody>
+            <tr><td>Velocity error</td><td class="num">1.56%</td><td class="num">0.66%</td><td class="num">0.94%</td></tr>
+            <tr><td>Pressure error</td><td class="num">4.67%</td><td class="num">1.12%</td><td class="num">1.37%</td></tr>
+            <tr><td>Surface pressure error</td><td class="num">2.54%</td><td class="num">0.95%</td><td class="num">1.24%</td></tr>
+            <tr><td>Wall shear error</td><td class="num">3.26%</td><td class="num">1.41%</td><td class="num">2.07%</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tbl-note">Lift coefficient R² is 0.9998 and drag coefficient R² is 0.844.</p>
+        <p class="tbl-note">Two airfoils account for most of the difference between the means and the medians. Their flow separates and the model predicts attached flow. They cost 4.9 of the 11.7 points lost, and the best 14 other published entries lose 4.2 to 5.1 points on the same two (submission files of 28 December 2026).</p>
+      </div>
+    </section>
+
+    <section class="p-sec" id="cost">
+      <header><span class="eyebrow">02</span><h2>How much do unseen angles cost?</h2></header>
+      <div>
+        <p class="tbl-note">Before the final training, two short runs were compared using training airfoils only. Both trained on 533 airfoils.</p>
+        <div class="tbl-wrap" style="margin-top:20px"><table class="tbl">
+          <thead><tr><th>Validation, training airfoils only</th><th class="num">Trained at 0° to 10°, scored outside</th><th class="num">Trained and scored at all angles</th></tr></thead>
+          <tbody>
+            <tr><td>Airfoils scored</td><td class="num">271</td><td class="num">100</td></tr>
+            <tr><td>Overall score</td><td class="num">94.88</td><td class="num">97.25</td></tr>
+            <tr><td>Velocity error</td><td class="num">1.03%</td><td class="num">0.52%</td></tr>
+            <tr><td>Wall shear error</td><td class="num">2.46%</td><td class="num">1.33%</td></tr>
+          </tbody>
+        </table></div>
+        <p class="tbl-note">Validation scores from short runs, one of each, not official test scores. The two columns are scored on different airfoils.</p>
+        <p class="tbl-note">Errors grow with distance from the training range. Adding every training airfoil upside down, with the same number of training steps, lowered the errors below 0° but raised them above 10°. The score went from 94.88 to 94.69, so the final model does not use it.</p>
+      </div>
+    </section>
+
+    <section class="p-sec" id="model">
+      <header><span class="eyebrow">03</span><h2>The model</h2></header>
+      <div>
+        <p class="tbl-note">The network and training length are those of the full model (version 1), and the drag correction is the scarce model's. It was trained from scratch on this split's 804 airfoils, in 1.96 h on one Tesla T4. Prediction takes 1.81 s per case on a laptop (NVIDIA T500).</p>
+        <p class="tbl-note">The design was chosen on validation folds of the full and scarce training airfoils. 155 and 38 of those are test airfoils here, so the design is not independent of this test set. This model was not trained on any of them. FluidsBench is reviewing whether this entry can be ranked because of that overlap.</p>
+      </div>
+    </section>
+
+    <a class="p-next" href="foilprint.html">
+      <div><small>Back to the project</small><strong>foilprint</strong></div>
+      <span aria-hidden="true">→</span>
+    </a>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>pinnit lab · 2026</span>
+    <a href="../index.html#projects">All projects</a>
+    <a href="#">Back to top ↑</a>
+  </div>
+</footer>
+
+<script src="../assets/lab.js"></script>
+<script src="../assets/data/foilprint-validation.js"></script>
+<script src="../assets/fp-validation.js"></script>
+</body>
+</html>
